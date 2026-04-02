@@ -23,7 +23,6 @@ export default function Home() {
       return;
     }
 
-
     const testCredentials = {
       'admin': { password: 'admin', role: 'admin', name: 'Администратор' },
       'test': { password: 'test', role: 'user', name: 'Обычный пользователь' },
@@ -72,7 +71,6 @@ export default function Home() {
         width: '100%',
         maxWidth: '360px'
       }}>
-
         <div style={{
           position: 'absolute',
           top: '-60px',

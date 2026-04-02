@@ -12,9 +12,13 @@
   "app": {
     "windows": [
       {
-        "title": "welder-ui-remake",
-        "width": 800,
-        "height": 600
+        "title": "Тренажер-симулятор сварки",
+        "fullscreen": false,
+        "width": 1200,
+        "height": 800,
+        "resizable": true,
+        "decorations": true,
+        "center": true
       }
     ],
     "security": {
@@ -23,13 +27,15 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../src/assets/theoryImg": "theoryImg"
+    }
   }
 }

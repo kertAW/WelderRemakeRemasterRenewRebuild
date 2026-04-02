@@ -1,34 +1,59 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+
+const COLORS = {
+  primary: '#7b61ff',
+  primaryHover: '#6b50e0',
+  secondary: '#8a2be2',
+  secondaryLight: 'rgba(138, 43, 226, 0.2)',
+  textGray: '#666',
+  borderGray: '#e0e0e0',
+  backgroundLight: '#f5f0ff',
+  white: '#ffffff',
+  modalOverlay: 'rgb(193, 196, 255)',
+} as const;
+
+interface User {
+  name: string;
+  role: string;
+}
 
 const Dashboard: React.FC = () => {
-  const [user, setUser] = useState<{ name: string; role: string } | null>(null);
+  const navigate = useNavigate();
+  const [user, setUser] = useState<User | null>(null);
   const [hoveredButton, setHoveredButton] = useState<string | null>(null);
   const [activeButton, setActiveButton] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [formData, setFormData] = useState({ name: '', role: '' });
+  const [formData, setFormData] = useState<User>({ name: '', role: '' });
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      const parsedUser = JSON.parse(storedUser);
-      setUser(parsedUser);
-      setFormData({ name: parsedUser.name, role: parsedUser.role });
-    }
+    const loadUserData = () => {
+      const storedUser = localStorage.getItem('user');
+      if (storedUser) {
+        try {
+          const parsedUser: User = JSON.parse(storedUser);
+          setUser(parsedUser);
+          setFormData(parsedUser);
+        } catch (error) {
+          console.error('Ошибка при парсинге данных пользователя:', error);
+        }
+      }
+    };
+    
+    loadUserData();
   }, []);
 
-  const handleMouseEnter = (id: string) => setHoveredButton(id);
-  const handleMouseLeave = () => setHoveredButton(null);
+  const handleMouseEnter = useCallback((id: string) => setHoveredButton(id), []);
+  const handleMouseLeave = useCallback(() => setHoveredButton(null), []);
+  const handleMouseDown = useCallback((id: string) => setActiveButton(id), []);
+  const handleMouseUp = useCallback(() => setActiveButton(null), []);
+  
+  const handleProfileClick = useCallback(() => setIsModalOpen(true), []);
+  const handleCloseModal = useCallback(() => setIsModalOpen(false), []);
 
-  const handleMouseDown = (id: string) => setActiveButton(id);
-  const handleMouseUp = () => setActiveButton(null);
-
-  const handleProfileClick = () => {
-    setIsModalOpen(true);
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-  };
+  const handleNavigateToDocs = useCallback(() => {
+    navigate('/docs');
+  }, [navigate]);
 
   const buttonStyle = {
     backgroundColor: '#7b61ff',
@@ -76,6 +101,22 @@ const Dashboard: React.FC = () => {
     };
   };
 
+  // Обработчик для кнопки "Изображения"
+  const handleImagesClick = useCallback(() => {
+    navigate('/docs');
+  }, [navigate]);
+
+  // Обработчики для других кнопок (пока пустые, можно добавить позже)
+  const handleDocumentsClick = useCallback(() => {
+    // TODO: перейти на страницу документов (если она отдельная)
+    console.log('Документы - пока не реализовано');
+  }, []);
+
+  const handleVideosClick = useCallback(() => {
+    // TODO: перейти на страницу видео
+    console.log('Видео материалы - пока не реализовано');
+  }, []);
+
   const materialsBlockStyle = {
     backgroundColor: 'white',
     borderRadius: '10px',
@@ -85,88 +126,116 @@ const Dashboard: React.FC = () => {
     width: '93%',
   };
 
+  const readonlyInputStyle = {
+    width: '100%',
+    padding: '12px',
+    borderRadius: '20px',
+    border: `1px solid ${COLORS.borderGray}`,
+    backgroundColor: COLORS.backgroundLight,
+    fontSize: '16px',
+    outline: 'none',
+    color: COLORS.textGray,
+    boxSizing: 'border-box' as const,
+    fontFamily: 'sans-serif',
+    cursor: 'default' as const,
+    opacity: 0.8,
+  };
+
   if (!user) {
     return <div style={{ fontFamily: 'sans-serif' }}>Загрузка...</div>;
   }
 
   return (
-    <>
+    <div
+      style={{
+        maxWidth: '600px',
+        margin: '50px auto',
+        padding: '20px',
+        borderRadius: '20px',
+        fontFamily: 'sans-serif',
+        width: '30%',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       <div
         style={{
-          maxWidth: '600px',
-          margin: '50px auto',
-          padding: '20px',
-          borderRadius: '20px',
-          fontFamily: 'sans-serif',
-          width: '30%',
           display: 'flex',
-          flexDirection: 'column',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '20px',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '20px',
-          }}
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <div style={{ marginRight: '10px', fontWeight: '500' }}>{user.name}</div>
+        </div>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="40"
+          height="40"
+          fill="currentColor"
+          style={{ color: '#7b61ff', cursor: 'pointer' }}
+          viewBox="0 0 16 16"
+          onClick={handleProfileClick}
         >
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <div style={{ marginRight: '10px', fontWeight: '500' }}>{user.name}</div>
-          </div>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="40"
-            height="40"
-            fill="currentColor"
-            style={{ color: '#7b61ff', cursor: 'pointer' }}
-            viewBox="0 0 16 16"
-            onClick={handleProfileClick}
-          >
-            <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
-            <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
-          </svg>
-        </div>
+          <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+          <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
+        </svg>
+      </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
-          <button
-            style={getButtonStyles('Назначенные задания')}
-            onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
-            onMouseUp={handleMouseUp}
-          >
-            Назначенные задания →
-          </button>
-          <button
-            style={{ ...getButtonStyles('Назначенные тесты'), marginBottom: '20px' }}
-            onMouseEnter={() => handleMouseEnter('btn-Назначенные тесты')}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => handleMouseDown('btn-Назначенные тесты')}
-            onMouseUp={handleMouseUp}
-          >
-            Назначенные тесты →
-          </button>
-        </div>
+      <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
+        <button
+          style={getButtonStyles('Назначенные задания')}
+          onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
+          onMouseUp={handleMouseUp}
+        >
+          Назначенные задания →
+        </button>
+        <button
+          style={{ ...getButtonStyles('Назначенные тесты'), marginBottom: '20px' }}
+          onMouseEnter={() => handleMouseEnter('btn-Назначенные тесты')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Назначенные тесты')}
+          onMouseUp={handleMouseUp}
+        >
+          Назначенные тесты →
+        </button>
+      </div>
 
-        <div style={materialsBlockStyle}>
-          <h4 style={{ marginTop: '10px', fontWeight: '400' }}>Теоретические материалы</h4>
-          {['Документы', 'Видео материалы', 'Изображения'].map((label) => {
-            const id = `btn-${label}`;
-            return (
-              <button
-                key={label}
-                style={getWhiteButtonStyles(label)}
-                onMouseEnter={() => handleMouseEnter(id)}
-                onMouseLeave={handleMouseLeave}
-                onMouseDown={() => handleMouseDown(id)}
-                onMouseUp={handleMouseUp}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+      <div style={materialsBlockStyle}>
+        <h4 style={{ marginTop: '10px', fontWeight: '400' }}>Теоретические материалы</h4>
+        <button
+          onClick={handleDocumentsClick}
+          style={getWhiteButtonStyles('Документы')}
+          onMouseEnter={() => handleMouseEnter('btn-Документы')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Документы')}
+          onMouseUp={handleMouseUp}
+        >
+          Документы
+        </button>
+        <button
+          onClick={handleVideosClick}
+          style={getWhiteButtonStyles('Видео материалы')}
+          onMouseEnter={() => handleMouseEnter('btn-Видео материалы')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Видео материалы')}
+          onMouseUp={handleMouseUp}
+        >
+          Видео материалы
+        </button>
+        <button
+          onClick={handleImagesClick}
+          style={getWhiteButtonStyles('Изображения')}
+          onMouseEnter={() => handleMouseEnter('btn-Изображения')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Изображения')}
+          onMouseUp={handleMouseUp}
+        >
+          Изображения
+        </button>
       </div>
 
       {isModalOpen && (
@@ -178,7 +247,7 @@ const Dashboard: React.FC = () => {
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: 'rgb(193, 196, 255)',
+              backgroundColor: COLORS.modalOverlay,
               backdropFilter: 'blur(2px)',
               zIndex: 999,
             }}
@@ -191,7 +260,7 @@ const Dashboard: React.FC = () => {
               top: '50%',
               left: '50%',
               transform: 'translate(-50%, -50%)',
-              backgroundColor: 'white',
+              backgroundColor: COLORS.white,
               borderRadius: '20px',
               padding: '30px',
               zIndex: 1000,
@@ -245,20 +314,7 @@ const Dashboard: React.FC = () => {
                 name="name"
                 value={formData.name}
                 readOnly
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '20px',
-                  border: '1px solid #e0e0e0',
-                  backgroundColor: '#f5f0ff',
-                  fontSize: '16px',
-                  outline: 'none',
-                   color: '#666', 
-                  boxSizing: 'border-box',
-                  fontFamily: 'sans-serif',
-                  cursor: 'default',
-                  opacity: 0.8,
-                }}
+                style={readonlyInputStyle}
               />
             </div>
             
@@ -271,20 +327,7 @@ const Dashboard: React.FC = () => {
                 name="role"
                 value={formData.role}
                 readOnly
-                style={{
-                  width: '100%',
-                  padding: '12px',
-                  borderRadius: '20px',
-                  border: '1px solid #e0e0e0',
-                  backgroundColor: '#f5f0ff',
-                  fontSize: '16px',
-                  outline: 'none',
-                   color: '#666', 
-                  boxSizing: 'border-box',
-                  fontFamily: 'sans-serif',
-                  cursor: 'default',
-                  opacity: 0.8,
-                }}
+                style={readonlyInputStyle}
               />
             </div>
           </div>
@@ -305,7 +348,7 @@ const Dashboard: React.FC = () => {
           </style>
         </>
       )}
-    </>
+    </div>
   );
 };
 
