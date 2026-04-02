@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Notification } from '../components/Notification.jsx';
+import CloseButton from '../components/CloseButton';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -22,7 +23,6 @@ export default function Home() {
       setIsLoading(false);
       return;
     }
-
 
     const testCredentials = {
       'admin': { password: 'admin', role: 'admin', name: 'Администратор' },
@@ -58,8 +58,14 @@ export default function Home() {
       justifyContent: 'center',
       alignItems: 'center',
       minHeight: 'calc(100vh - 80px)',
-      backgroundColor: '#fafafa'
+      backgroundColor: '#fafafa',
+      position: 'relative'
     }}>
+      {/* CloseButton с указанием, чтобы не блокировал взаимодействие с формой */}
+      <div style={{ position: 'absolute', top: '20px', left: '20px', zIndex: 1000 }}>
+        <CloseButton />
+      </div>
+      
       <Notification message={successMessage} type="success" />
       <Notification message={error} type="error" />
 
@@ -72,7 +78,6 @@ export default function Home() {
         width: '100%',
         maxWidth: '360px'
       }}>
-
         <div style={{
           position: 'absolute',
           top: '-60px',

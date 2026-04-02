@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import Home from './pages/Home';
 import AdminTasks from './pages/AdminTasks';
 import UserTasks from './pages/UserTasks';
+import Docs from './pages/Docs';
 
 function App() {
   return (
@@ -10,6 +11,8 @@ function App() {
         <Route path="/" element={<Home />} />
 
         <Route path="/admin/tasks" element={<AdminTasks />} />
+
+        <Route path="/docs" element={<Docs/>} />
 
         <Route path="/user/tasks" element={<UserTasks />} />
 
