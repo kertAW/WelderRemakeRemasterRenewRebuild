@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CloseButton from '../components/CloseButton';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -114,7 +113,6 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
         fontFamily: 'sans-serif',
         position: 'relative'
       }}>
-        <CloseButton />
         <p>Загрузка документов...</p>
       </div>
     );
@@ -131,7 +129,6 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
         flexDirection: 'column',
         position: 'relative'
       }}>
-        <CloseButton />
         <div style={{ 
           textAlign: 'center',
           padding: '40px',
@@ -161,7 +158,6 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
 
   return (
     <>
-      <CloseButton />
       <div style={{ 
         display: 'flex', 
         height: '100vh', 

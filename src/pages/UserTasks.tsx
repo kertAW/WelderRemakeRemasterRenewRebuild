@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import CloseButton from '../components/CloseButton';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -147,100 +146,96 @@ const Dashboard: React.FC = () => {
   }
 
   return (
-    <>
-      <CloseButton />
+    <div
+      style={{
+        maxWidth: '600px',
+        margin: '50px auto',
+        padding: '20px',
+        borderRadius: '20px',
+        fontFamily: 'sans-serif',
+        width: '30%',
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       <div
         style={{
-          maxWidth: '600px',
-          margin: '50px auto',
-          padding: '20px',
-          borderRadius: '20px',
-          fontFamily: 'sans-serif',
-          width: '30%',
           display: 'flex',
-          flexDirection: 'column',
-          position: 'relative'
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '20px',
         }}
       >
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '20px',
-          }}
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <div style={{ marginRight: '10px', fontWeight: '500' }}>{user.name}</div>
+        </div>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="40"
+          height="40"
+          fill="currentColor"
+          style={{ color: '#7b61ff', cursor: 'pointer' }}
+          viewBox="0 0 16 16"
+          onClick={handleProfileClick}
         >
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <div style={{ marginRight: '10px', fontWeight: '500' }}>{user.name}</div>
-          </div>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="40"
-            height="40"
-            fill="currentColor"
-            style={{ color: '#7b61ff', cursor: 'pointer' }}
-            viewBox="0 0 16 16"
-            onClick={handleProfileClick}
-          >
-            <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
-            <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
-          </svg>
-        </div>
+          <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+          <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
+        </svg>
+      </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
-          <button
-            style={getButtonStyles('Назначенные задания')}
-            onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
-            onMouseUp={handleMouseUp}
-          >
-            Назначенные задания →
-          </button>
-          <button
-            style={{ ...getButtonStyles('Назначенные тесты'), marginBottom: '20px' }}
-            onMouseEnter={() => handleMouseEnter('btn-Назначенные тесты')}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => handleMouseDown('btn-Назначенные тесты')}
-            onMouseUp={handleMouseUp}
-          >
-            Назначенные тесты →
-          </button>
-        </div>
+      <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
+        <button
+          style={getButtonStyles('Назначенные задания')}
+          onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
+          onMouseUp={handleMouseUp}
+        >
+          Назначенные задания →
+        </button>
+        <button
+          style={{ ...getButtonStyles('Назначенные тесты'), marginBottom: '20px' }}
+          onMouseEnter={() => handleMouseEnter('btn-Назначенные тесты')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Назначенные тесты')}
+          onMouseUp={handleMouseUp}
+        >
+          Назначенные тесты →
+        </button>
+      </div>
 
-        <div style={materialsBlockStyle}>
-          <h4 style={{ marginTop: '10px', fontWeight: '400' }}>Теоретические материалы</h4>
-          <button
-            onClick={handleDocumentsClick}
-            style={getWhiteButtonStyles('Документы')}
-            onMouseEnter={() => handleMouseEnter('btn-Документы')}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => handleMouseDown('btn-Документы')}
-            onMouseUp={handleMouseUp}
-          >
-            Документы
-          </button>
-          <button
-            onClick={handleVideosClick}
-            style={getWhiteButtonStyles('Видео материалы')}
-            onMouseEnter={() => handleMouseEnter('btn-Видео материалы')}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => handleMouseDown('btn-Видео материалы')}
-            onMouseUp={handleMouseUp}
-          >
-            Видео материалы
-          </button>
-          <button
-            onClick={handleImagesClick}
-            style={getWhiteButtonStyles('Изображения')}
-            onMouseEnter={() => handleMouseEnter('btn-Изображения')}
-            onMouseLeave={handleMouseLeave}
-            onMouseDown={() => handleMouseDown('btn-Изображения')}
-            onMouseUp={handleMouseUp}
-          >
-            Изображения
-          </button>
-        </div>
+      <div style={materialsBlockStyle}>
+        <h4 style={{ marginTop: '10px', fontWeight: '400' }}>Теоретические материалы</h4>
+        <button
+          onClick={handleDocumentsClick}
+          style={getWhiteButtonStyles('Документы')}
+          onMouseEnter={() => handleMouseEnter('btn-Документы')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Документы')}
+          onMouseUp={handleMouseUp}
+        >
+          Документы
+        </button>
+        <button
+          onClick={handleVideosClick}
+          style={getWhiteButtonStyles('Видео материалы')}
+          onMouseEnter={() => handleMouseEnter('btn-Видео материалы')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Видео материалы')}
+          onMouseUp={handleMouseUp}
+        >
+          Видео материалы
+        </button>
+        <button
+          onClick={handleImagesClick}
+          style={getWhiteButtonStyles('Изображения')}
+          onMouseEnter={() => handleMouseEnter('btn-Изображения')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Изображения')}
+          onMouseUp={handleMouseUp}
+        >
+          Изображения
+        </button>
       </div>
 
       {isModalOpen && (
@@ -312,20 +307,7 @@ const Dashboard: React.FC = () => {
             
             <div style={{ marginBottom: '20px' }}>
               <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px' }}>
-                ФИО
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                readOnly
-                style={readonlyInputStyle}
-              />
-            </div>
-
-            <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px' }}>
-                Группа
+                Имя
               </label>
               <input
                 type="text"
@@ -338,7 +320,7 @@ const Dashboard: React.FC = () => {
             
             <div style={{ marginBottom: '25px' }}>
               <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px' }}>
-                Логин
+                Роль
               </label>
               <input
                 type="text"
@@ -366,7 +348,7 @@ const Dashboard: React.FC = () => {
           </style>
         </>
       )}
-    </>
+    </div>
   );
 };
 

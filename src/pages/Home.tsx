@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Notification } from '../components/Notification.jsx';
-import CloseButton from '../components/CloseButton';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -58,14 +57,8 @@ export default function Home() {
       justifyContent: 'center',
       alignItems: 'center',
       minHeight: 'calc(100vh - 80px)',
-      backgroundColor: '#fafafa',
-      position: 'relative'
+      backgroundColor: '#fafafa'
     }}>
-      {/* CloseButton с указанием, чтобы не блокировал взаимодействие с формой */}
-      <div style={{ position: 'absolute', top: '20px', left: '20px', zIndex: 1000 }}>
-        <CloseButton />
-      </div>
-      
       <Notification message={successMessage} type="success" />
       <Notification message={error} type="error" />
 
