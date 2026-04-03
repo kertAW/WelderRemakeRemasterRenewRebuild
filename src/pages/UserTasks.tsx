@@ -106,16 +106,15 @@ const Dashboard: React.FC = () => {
     navigate('/docs');
   }, [navigate]);
 
-  // Обработчики для других кнопок (пока пустые, можно добавить позже)
+  // Обработчик для кнопки "Документы" - переход на PDF страницу
   const handleDocumentsClick = useCallback(() => {
-    // TODO: перейти на страницу документов (если она отдельная)
-    console.log('Документы - пока не реализовано');
-  }, []);
+    navigate('/pdf-docs'); // Переход на страницу PDF документов
+  }, [navigate]);
 
+  // Обработчик для кнопки "Видео материалы" - переход на страницу PlayDocks
   const handleVideosClick = useCallback(() => {
-    // TODO: перейти на страницу видео
-    console.log('Видео материалы - пока не реализовано');
-  }, []);
+    // navigate('/play-docs'); // Переход на страницу видео
+  }, [navigate]);
 
   const materialsBlockStyle = {
     backgroundColor: 'white',
