@@ -113,7 +113,7 @@ const Dashboard: React.FC = () => {
 
   // Обработчик для кнопки "Видео материалы" - переход на страницу PlayDocks
   const handleVideosClick = useCallback(() => {
-    navigate('/play-docs'); // Переход на страницу видео
+    // navigate('/play-docs'); // Переход на страницу видео
   }, [navigate]);
 
   const materialsBlockStyle = {

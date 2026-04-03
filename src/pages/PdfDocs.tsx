@@ -46,7 +46,6 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
       try {
         setIsLoading(true);
         
-        // Динамический импорт всех PDF файлов из папки
         const pdfModules = import.meta.glob('/src/assets/theoryPdf/*.pdf', {
           eager: true,
           query: '?url',
@@ -258,14 +257,6 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
             alignItems: 'center',
             textAlign: 'center'
           }}>
-            <h1 style={{ 
-              fontSize: '24px', 
-              fontWeight: '600', 
-              color: COLORS.primary,
-              marginBottom: '20px'
-            }}>
-              {selectedDocument.title}
-            </h1>
             <div style={{
               width: '100%',
               flex: 1,
