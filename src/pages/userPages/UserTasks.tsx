@@ -105,6 +105,10 @@ const Dashboard: React.FC = () => {
     navigate('/docs');
   }, [navigate]);
 
+const handleAssignedTasksClick = useCallback(() => {
+  navigate('/user/task-page');
+}, [navigate]);
+
   const handleDocumentsClick = useCallback(() => {
     navigate('/pdf-docs');
   }, [navigate]);
@@ -181,14 +185,15 @@ const Dashboard: React.FC = () => {
 
       <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
         <button
-          style={getButtonStyles('Назначенные задания')}
-          onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
-          onMouseLeave={handleMouseLeave}
-          onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
-          onMouseUp={handleMouseUp}
-        >
-          Назначенные задания →
-        </button>
+  onClick={handleAssignedTasksClick}  // Измените здесь
+  style={getButtonStyles('Назначенные задания')}
+  onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
+  onMouseLeave={handleMouseLeave}
+  onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
+  onMouseUp={handleMouseUp}
+>
+  Назначенные задания →
+</button>
         <button
           style={{ ...getButtonStyles('Назначенные тесты'), marginBottom: '20px' }}
           onMouseEnter={() => handleMouseEnter('btn-Назначенные тесты')}
