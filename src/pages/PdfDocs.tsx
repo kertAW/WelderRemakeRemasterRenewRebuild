@@ -1,6 +1,17 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+
+
+export interface PDFDocument {
+  id: number;
+  title: string;
+  pdfPath: string;
+  type: string;
+  date: string;
+  fileName: string;
+}
+
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
@@ -13,15 +24,6 @@ const COLORS = {
   sidebarBg: '#f8f9ff',
   documentHover: '#f0eef9',
 } as const;
-
-export interface PDFDocument {
-  id: number;
-  title: string;
-  pdfPath: string;
-  type: string;
-  date: string;
-  fileName: string;
-}
 
 interface DocsPdfProps {
   onBack?: () => void;
