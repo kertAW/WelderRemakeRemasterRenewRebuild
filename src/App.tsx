@@ -4,6 +4,8 @@ import AdminTasks from './pages/AdminTasks';
 import UserTasks from './pages/UserTasks';
 import Docs from './pages/Docs';
 import PdfDocs from './pages/PdfDocs';
+import PlayDocs from './pages/PlayDocs';
+
 
 function App() {
   return (
@@ -12,6 +14,7 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/admin/tasks" element={<AdminTasks />} />
         <Route path="/docs" element={<Docs />} />
+        <Route path="/play-docs" element={<PlayDocs />} />
         <Route path="/pdf-docs" element={<PdfDocs />} /> 
         <Route path="/user/tasks" element={<UserTasks />} />
         <Route path="*" element={<Navigate to="/" replace />} />

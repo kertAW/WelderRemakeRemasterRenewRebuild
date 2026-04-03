@@ -101,19 +101,16 @@ const Dashboard: React.FC = () => {
     };
   };
 
-  // Обработчик для кнопки "Изображения"
   const handleImagesClick = useCallback(() => {
     navigate('/docs');
   }, [navigate]);
 
-  // Обработчик для кнопки "Документы" - переход на PDF страницу
   const handleDocumentsClick = useCallback(() => {
-    navigate('/pdf-docs'); // Переход на страницу PDF документов
+    navigate('/pdf-docs');
   }, [navigate]);
 
-  // Обработчик для кнопки "Видео материалы" - переход на страницу PlayDocks
   const handleVideosClick = useCallback(() => {
-    // navigate('/play-docs'); // Переход на страницу видео
+    navigate('/play-docs'); 
   }, [navigate]);
 
   const materialsBlockStyle = {
