@@ -237,9 +237,7 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
               <div style={{ fontWeight: '500', marginBottom: '5px', color: COLORS.primary }}>
                 {doc.title}
               </div>
-              <div style={{ fontSize: '12px', color: COLORS.textGray }}>
-                {doc.fileName}
-              </div>
+              
             </div>
           ))}
         </div>

@@ -1,10 +1,10 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Home from './pages/Home';
-import AdminTasks from './pages/AdminTasks';
-import UserTasks from './pages/UserTasks';
-import Docs from './pages/Docs';
-import PdfDocs from './pages/PdfDocs';
-import PlayDocs from './pages/PlayDocs';
+import Home from './pages/userPages/Home';
+import AdminTasks from './pages/adminPages/AdminTasks';
+import UserTasks from './pages/userPages/UserTasks';
+import Docs from './pages/userPages/Docs';
+import PdfDocs from './pages/userPages/PdfDocs';
+import PlayDocs from './pages/userPages/PlayDocs';
 
 
 function App() {
