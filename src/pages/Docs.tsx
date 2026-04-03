@@ -110,10 +110,9 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
         justifyContent: 'center', 
         alignItems: 'center', 
         height: '100vh',
-        fontFamily: 'sans-serif',
-        position: 'relative'
+        fontFamily: 'sans-serif'
       }}>
-        <p>Загрузка документов...</p>
+        <p>Загрузка изображений...</p>
       </div>
     );
   }
@@ -126,8 +125,7 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
         alignItems: 'center', 
         height: '100vh',
         fontFamily: 'sans-serif',
-        flexDirection: 'column',
-        position: 'relative'
+        flexDirection: 'column'
       }}>
         <div style={{ 
           textAlign: 'center',
@@ -136,7 +134,10 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
           borderRadius: '12px',
           color: COLORS.textGray
         }}>
-          <p>Нет документов</p>
+          <p>Нет изображений</p>
+          <p style={{ fontSize: '12px', marginTop: '8px' }}>
+            Положите изображения в папку: <strong>src/assets/theoryImg</strong>
+          </p>
           <button
             onClick={() => window.location.reload()}
             style={{
@@ -157,160 +158,163 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
   }
 
   return (
-    <>
-      <div style={{ 
-        display: 'flex', 
-        height: '100vh', 
-        width: '100%',
-        fontFamily: 'sans-serif',
-        backgroundColor: '#f5f5f5'
+    <div style={{ 
+      display: 'flex', 
+      height: '100vh', 
+      width: '100%',
+      fontFamily: 'sans-serif',
+      backgroundColor: '#f5f5f5'
+    }}>
+      <div style={{
+        width: '300px',
+        minWidth: '300px',
+        backgroundColor: COLORS.sidebarBg,
+        borderRight: `1px solid ${COLORS.borderGray}`,
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden'
       }}>
         <div style={{
-          width: '300px',
-          minWidth: '300px',
-          backgroundColor: COLORS.sidebarBg,
-          borderRight: `1px solid ${COLORS.borderGray}`,
+          padding: '20px',
+          borderBottom: `1px solid ${COLORS.borderGray}`,
           display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden'
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexShrink: 0
         }}>
-          <div style={{
-            padding: '20px',
-            borderBottom: `1px solid ${COLORS.borderGray}`,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexShrink: 0
-          }}>
-            <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
-              Изображения ({documents.length})
-            </h2>
-            <button
-              onClick={handleBack}
-              style={{
-                background: 'none',
-                border: 'none',
-                fontSize: '20px',
-                cursor: 'pointer',
-                color: COLORS.textGray,
-                padding: '5px',
-                borderRadius: '5px',
-                transition: 'background-color 0.2s'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.documentHover}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-            >
-              ←
-            </button>
-          </div>
-          
-          <div style={{
-            flex: 1,
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            padding: '10px'
-          }}>
-            {documents.map((doc) => (
-              <div
-                key={doc.id}
-                onClick={() => handleDocumentSelect(doc)}
-                style={{
-                  padding: '15px',
-                  marginBottom: '8px',
-                  borderRadius: '10px',
-                  backgroundColor: selectedDocument?.id === doc.id ? COLORS.backgroundLight : 'transparent',
-                  cursor: 'pointer',
-                  transition: 'background-color 0.2s',
-                  borderLeft: selectedDocument?.id === doc.id ? `3px solid ${COLORS.primary}` : '3px solid transparent'
-                }}
-                onMouseEnter={(e) => {
-                  if (selectedDocument?.id !== doc.id) {
-                    e.currentTarget.style.backgroundColor = COLORS.documentHover;
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (selectedDocument?.id !== doc.id) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
-              >
-                <div style={{ fontWeight: '500', marginBottom: '5px', color: COLORS.primary }}>
-                  {doc.title}
-                </div>
-                
-              </div>
-            ))}
-          </div>
+          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
+            Изображения ({documents.length})
+          </h2>
+          <button
+            onClick={handleBack}
+            style={{
+              background: 'none',
+              border: 'none',
+              fontSize: '20px',
+              cursor: 'pointer',
+              color: COLORS.textGray,
+              padding: '5px',
+              borderRadius: '5px',
+              transition: 'background-color 0.2s'
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.documentHover}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+          >
+            ←
+          </button>
         </div>
-
+        
         <div style={{
           flex: 1,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'flex-start',
-          padding: '20px',
-          backgroundColor: COLORS.white,
-          overflow: 'auto'
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          padding: '10px'
         }}>
-          {selectedDocument ? (
-            <div style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              textAlign: 'center'
-            }}>
-              <div style={{
-                width: '100%',
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'auto',
-                minHeight: 0
-              }}>
-                {!imageError[selectedDocument.id] ? (
-                  <img
-                    src={selectedDocument.imagePath}
-                    alt={selectedDocument.title}
-                    style={{
-                      width: '100%',
-                      height: 'auto',
-                      maxHeight: 'calc(100vh - 120px)',
-                      objectFit: 'contain',
-                      boxShadow: '0 4px 12px rgba(0,0,0,0.1)'
-                    }}
-                    onError={() => handleImageError(selectedDocument.id)}
-                  />
-                ) : (
-                  <div style={{
-                    textAlign: 'center',
-                    padding: '40px',
-                    backgroundColor: COLORS.backgroundLight,
-                    borderRadius: '12px',
-                    color: COLORS.textGray
-                  }}>
-                    <p>Изображение не найдено: {selectedDocument.fileName}</p>
-                  </div>
-                )}
+          {documents.map((doc) => (
+            <div
+              key={doc.id}
+              onClick={() => handleDocumentSelect(doc)}
+              style={{
+                padding: '15px',
+                marginBottom: '8px',
+                borderRadius: '10px',
+                backgroundColor: selectedDocument?.id === doc.id ? COLORS.backgroundLight : 'transparent',
+                cursor: 'pointer',
+                transition: 'background-color 0.2s',
+                borderLeft: selectedDocument?.id === doc.id ? `3px solid ${COLORS.primary}` : '3px solid transparent'
+              }}
+              onMouseEnter={(e) => {
+                if (selectedDocument?.id !== doc.id) {
+                  e.currentTarget.style.backgroundColor = COLORS.documentHover;
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (selectedDocument?.id !== doc.id) {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }
+              }}
+            >
+              <div style={{ fontWeight: '500', marginBottom: '5px', color: COLORS.primary }}>
+                {doc.title}
+              </div>
+              <div style={{ fontSize: '12px', color: COLORS.textGray }}>
+                {doc.fileName}
               </div>
             </div>
-          ) : (
-            <div style={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              height: '100%',
-              color: COLORS.textGray
-            }}>
-              <p>Выберите изображение из списка слева</p>
-            </div>
-          )}
+          ))}
         </div>
       </div>
-    </>
+
+      <div style={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        padding: '20px',
+        backgroundColor: COLORS.white,
+        overflow: 'auto'
+      }}>
+        {selectedDocument ? (
+          <div style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center'
+          }}>
+           
+            <div style={{
+              width: '100%',
+              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              minHeight: 0,
+              backgroundColor: '#f0f0f0',
+              borderRadius: '12px'
+            }}>
+              {!imageError[selectedDocument.id] ? (
+                <img
+                  src={selectedDocument.imagePath}
+                  alt={selectedDocument.title}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '100%',
+                    width: 'auto',
+                    height: 'auto',
+                    objectFit: 'contain'
+                  }}
+                  onError={() => handleImageError(selectedDocument.id)}
+                />
+              ) : (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '40px',
+                  backgroundColor: COLORS.backgroundLight,
+                  borderRadius: '12px',
+                  color: COLORS.textGray
+                }}>
+                  <p>Изображение не найдено</p>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div style={{
+            display: 'flex',
+            justifyContent: 'center',
+            alignItems: 'center',
+            height: '100%',
+            color: COLORS.textGray
+          }}>
+            <p>Выберите изображение из списка слева</p>
+          </div>
+        )}
+      </div>
+    </div>
   );
 };
 
