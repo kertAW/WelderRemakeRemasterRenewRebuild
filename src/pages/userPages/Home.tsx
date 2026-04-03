@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { Notification } from '../components/Notification.jsx';
+import { Notification } from '../../components/Notification.jsx';
 
 export default function Home() {
   const navigate = useNavigate();
