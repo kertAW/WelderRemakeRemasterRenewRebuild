@@ -51,8 +51,20 @@ const Dashboard: React.FC = () => {
   const handleProfileClick = useCallback(() => setIsModalOpen(true), []);
   const handleCloseModal = useCallback(() => setIsModalOpen(false), []);
 
-  const handleNavigateToDocs = useCallback(() => {
+  const handleAssignedTestsClick = useCallback(() => {
+    navigate('/user/tests');
+  }, [navigate]);
+
+  const handleImagesClick = useCallback(() => {
     navigate('/docs');
+  }, [navigate]);
+
+  const handleDocumentsClick = useCallback(() => {
+    navigate('/pdf-docs');
+  }, [navigate]);
+
+  const handleVideosClick = useCallback(() => {
+    navigate('/play-docs'); 
   }, [navigate]);
 
   const buttonStyle = {
@@ -100,18 +112,6 @@ const Dashboard: React.FC = () => {
       transform: isActive ? 'scale(0.98)' : 'scale(1)',
     };
   };
-
-  const handleImagesClick = useCallback(() => {
-    navigate('/docs');
-  }, [navigate]);
-
-  const handleDocumentsClick = useCallback(() => {
-    navigate('/pdf-docs');
-  }, [navigate]);
-
-  const handleVideosClick = useCallback(() => {
-    navigate('/play-docs'); 
-  }, [navigate]);
 
   const materialsBlockStyle = {
     backgroundColor: 'white',
@@ -189,7 +189,9 @@ const Dashboard: React.FC = () => {
         >
           Назначенные задания →
         </button>
+        
         <button
+          onClick={handleAssignedTestsClick}
           style={{ ...getButtonStyles('Назначенные тесты'), marginBottom: '20px' }}
           onMouseEnter={() => handleMouseEnter('btn-Назначенные тесты')}
           onMouseLeave={handleMouseLeave}
