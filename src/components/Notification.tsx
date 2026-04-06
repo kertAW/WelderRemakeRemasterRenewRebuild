@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
-
-export function Notification({ message, type = 'success', duration = 4000 }) {
+export function Notification({ message, type = 'success', duration = 4000 }: 
+  {message: string; type?: 'success' | 'error'; duration?: number}
+) 
+{
   const [visible, setVisible] = useState(!!message);
 
   useEffect(() => {

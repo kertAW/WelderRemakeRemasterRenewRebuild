@@ -51,9 +51,25 @@ const Dashboard: React.FC = () => {
   const handleProfileClick = useCallback(() => setIsModalOpen(true), []);
   const handleCloseModal = useCallback(() => setIsModalOpen(false), []);
 
-  const handleNavigateToDocs = useCallback(() => {
+  const handleAssignedTestsClick = useCallback(() => {
+    navigate('/user/tests');
+  }, [navigate]);
+
+  const handleImagesClick = useCallback(() => {
     navigate('/docs');
   }, [navigate]);
+
+  const handleDocumentsClick = useCallback(() => {
+    navigate('/pdf-docs');
+  }, [navigate]);
+
+  const handleVideosClick = useCallback(() => {
+    navigate('/play-docs'); 
+  }, [navigate]);
+  
+  const handleAssignedTasksClick = useCallback(() => {
+  navigate('/user/task-page');
+}, [navigate]);
 
   const buttonStyle = {
     backgroundColor: '#7b61ff',
@@ -101,21 +117,6 @@ const Dashboard: React.FC = () => {
     };
   };
 
-  const handleImagesClick = useCallback(() => {
-    navigate('/docs');
-  }, [navigate]);
-
-const handleAssignedTasksClick = useCallback(() => {
-  navigate('/user/task-page');
-}, [navigate]);
-
-  const handleDocumentsClick = useCallback(() => {
-    navigate('/pdf-docs');
-  }, [navigate]);
-
-  const handleVideosClick = useCallback(() => {
-    navigate('/play-docs'); 
-  }, [navigate]);
 
   const materialsBlockStyle = {
     backgroundColor: 'white',
@@ -185,16 +186,18 @@ const handleAssignedTasksClick = useCallback(() => {
 
       <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
         <button
-  onClick={handleAssignedTasksClick} 
-  style={getButtonStyles('Назначенные задания')}
-  onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
-  onMouseLeave={handleMouseLeave}
-  onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
-  onMouseUp={handleMouseUp}
->
-  Назначенные задания →
-</button>
+          onClick={handleAssignedTasksClick}
+          style={getButtonStyles('Назначенные задания')}
+          onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
+          onMouseLeave={handleMouseLeave}
+          onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
+          onMouseUp={handleMouseUp}
+        >
+          Назначенные задания →
+        </button>
+        
         <button
+          onClick={handleAssignedTestsClick}
           style={{ ...getButtonStyles('Назначенные тесты'), marginBottom: '20px' }}
           onMouseEnter={() => handleMouseEnter('btn-Назначенные тесты')}
           onMouseLeave={handleMouseLeave}
