@@ -185,7 +185,7 @@ const handleAssignedTasksClick = useCallback(() => {
 
       <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
         <button
-  onClick={handleAssignedTasksClick}  // Измените здесь
+  onClick={handleAssignedTasksClick} 
   style={getButtonStyles('Назначенные задания')}
   onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
   onMouseLeave={handleMouseLeave}

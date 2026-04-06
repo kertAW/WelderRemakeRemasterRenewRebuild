@@ -26,7 +26,6 @@ interface TableRow {
   col6: string | React.ReactNode;
 }
 
-// Данные для вкладки "Работы студента" - только одна строка
 const worksData: TableRow[] = [
   { 
     id: 1, 
@@ -57,7 +56,6 @@ const worksData: TableRow[] = [
   },
 ];
 
-// Данные для вкладки "История" - только одна строка
 const historyData: TableRow[] = [
   { 
     id: 1, 
@@ -103,7 +101,6 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
       padding: '20px',
       boxSizing: 'border-box'
     }}>
-      {/* Верхняя панель: стрелка назад + вкладки */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -111,7 +108,6 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
         marginBottom: '24px',
         flexShrink: 0
       }}>
-        {/* Кнопка назад */}
         <button
           onClick={handleBack}
           style={{
@@ -133,7 +129,6 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
           ←
         </button>
 
-        {/* Вкладки, расположенные горизонтально рядом */}
         <div style={{
           display: 'flex',
           gap: '8px'
@@ -195,7 +190,7 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
         </div>
       </div>
 
-      {/* Таблица с 6 колонками */}
+      {/* Таблица для хранения заданий*/}
       <div style={{
         flex: 1,
         backgroundColor: COLORS.white,
