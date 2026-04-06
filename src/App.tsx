@@ -5,7 +5,7 @@ import UserTasks from './pages/userPages/UserTasks';
 import Docs from './pages/userPages/Docs';
 import PdfDocs from './pages/userPages/PdfDocs';
 import PlayDocs from './pages/userPages/PlayDocs';
-
+import TaskPage from './pages/userPages/TaskPage'; // Импортируем TaskPage
 
 function App() {
   return (
@@ -17,6 +17,7 @@ function App() {
         <Route path="/play-docs" element={<PlayDocs />} />
         <Route path="/pdf-docs" element={<PdfDocs />} /> 
         <Route path="/user/tasks" element={<UserTasks />} />
+        <Route path="/user/task-page" element={<TaskPage />} /> {/* Добавляем маршрут для TaskPage */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
