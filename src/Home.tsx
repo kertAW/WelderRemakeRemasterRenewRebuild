@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { Notification } from '../../components/Notification.jsx';
+import { Notification } from './components/Notification.jsx';
 
 export default function Home() {
   const navigate = useNavigate();
@@ -11,7 +11,7 @@ export default function Home() {
   const [successMessage, setSuccessMessage] = useState('');
   const [language, setLanguage] = useState('ru'); 
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: { preventDefault: () => void; }) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');

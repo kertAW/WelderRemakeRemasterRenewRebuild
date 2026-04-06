@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Home from './pages/userPages/Home';
+import Home from './Home';
 import AdminTasks from './pages/adminPages/AdminTasks';
 import UserTasks from './pages/userPages/UserTasks';
 import Docs from './pages/userPages/Docs';
@@ -23,7 +23,7 @@ function App() {
         <Route path="/user/tasks" element={<UserTasks />} />
 
         <Route path="/user/tests" element={<TestPage />} />
-        
+
         // TODO: добавить маршрут
         {/* <Route path="/user/task-page" element={<TaskPage />} /> Добавляем маршрут для TaskPage */}
 
