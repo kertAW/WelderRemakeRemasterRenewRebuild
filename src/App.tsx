@@ -8,7 +8,7 @@ import PlayDocs from './pages/userPages/PlayDocs';
 
 import TestPage from './pages/userPages/TestPage';
 // TODO: добавить страницу
-// import TaskPage from './pages/userPages/TaskPage';
+import TaskPage from './pages/userPages/TaskPage';
 
 
 function App() {
@@ -25,7 +25,7 @@ function App() {
         <Route path="/user/tests" element={<TestPage />} />
 
         // TODO: добавить маршрут
-        {/* <Route path="/user/task-page" element={<TaskPage />} /> Добавляем маршрут для TaskPage */}
+      <Route path="/user/task-page" element={<TaskPage />} /> 
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -67,9 +67,9 @@ const Dashboard: React.FC = () => {
     navigate('/play-docs'); 
   }, [navigate]);
   
-  // const handleAssignedTasksClick = useCallback(() => {
-//   navigate('/user/task-page');
-// }, [navigate]);
+  const handleAssignedTasksClick = useCallback(() => {
+  navigate('/user/task-page');
+}, [navigate]);
 
   const buttonStyle = {
     backgroundColor: '#7b61ff',
@@ -117,12 +117,6 @@ const Dashboard: React.FC = () => {
     };
   };
 
-
-  
-
-
-
-  
 
   const materialsBlockStyle = {
     backgroundColor: 'white',
@@ -192,6 +186,7 @@ const Dashboard: React.FC = () => {
 
       <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
         <button
+          onClick={handleAssignedTasksClick}
           style={getButtonStyles('Назначенные задания')}
           onMouseEnter={() => handleMouseEnter('btn-Назначенные задания')}
           onMouseLeave={handleMouseLeave}
