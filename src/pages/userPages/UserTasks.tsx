@@ -66,6 +66,10 @@ const Dashboard: React.FC = () => {
   const handleVideosClick = useCallback(() => {
     navigate('/play-docs'); 
   }, [navigate]);
+  
+  // const handleAssignedTasksClick = useCallback(() => {
+//   navigate('/user/task-page');
+// }, [navigate]);
 
   const buttonStyle = {
     backgroundColor: '#7b61ff',
@@ -112,6 +116,13 @@ const Dashboard: React.FC = () => {
       transform: isActive ? 'scale(0.98)' : 'scale(1)',
     };
   };
+
+
+  
+
+
+
+  
 
   const materialsBlockStyle = {
     backgroundColor: 'white',
