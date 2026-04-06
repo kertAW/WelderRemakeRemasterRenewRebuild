@@ -17,6 +17,7 @@
         "maximized": true,
         "width": 1200,
         "height": 800,
+        "maximized": false,
         "resizable": true,
         "decorations": true,
         "center": true
