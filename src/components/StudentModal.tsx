@@ -101,7 +101,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
     }
     
     if (formData.name.trim().split(/\s+/).length < 2) {
-      showNotification('Пожалуйста, введите полное ФИО (Фамилия, Имя, Отчество)', 'error');
+      showNotification('Введите полное ФИО', 'error');
       return false;
     }
 
