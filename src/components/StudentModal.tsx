@@ -23,6 +23,7 @@ interface StudentModalProps {
   onSave: (updatedStudent: Student) => void;
   existingGroups?: string[];
   onAddNewGroup?: (newGroup: string) => void;
+  isNewStudent?: boolean;
 }
 
 const StudentModal: React.FC<StudentModalProps> = ({ 
@@ -31,7 +32,8 @@ const StudentModal: React.FC<StudentModalProps> = ({
   onClose, 
   onSave,
   existingGroups = ['ПГ-01', 'ПГ-02', 'ПГ-03', 'ehehe'],
-  onAddNewGroup
+  onAddNewGroup,
+  isNewStudent = false
 }) => {
   const [formData, setFormData] = useState<Student>({
     id: 0,
@@ -40,6 +42,9 @@ const StudentModal: React.FC<StudentModalProps> = ({
     login: '',
     password: '',
   });
+  const [lastName, setLastName] = useState<string>('');
+  const [firstName, setFirstName] = useState<string>('');
+  const [middleName, setMiddleName] = useState<string>('');
   const [showGroupSuggestions, setShowGroupSuggestions] = useState<boolean>(false);
   const [filteredGroups, setFilteredGroups] = useState<string[]>([]);
   const [isNewGroup, setIsNewGroup] = useState<boolean>(false);
@@ -78,64 +83,69 @@ const StudentModal: React.FC<StudentModalProps> = ({
     return password;
   };
 
-  const generateLoginFromName = (fullName: string) => {
-    if (!fullName.trim()) return '';
-    
-    const parts = fullName.trim().split(/\s+/);
-    if (parts.length === 1) {
-      return parts[0].toLowerCase();
-    } else if (parts.length === 2) {
-      return `${parts[0].toLowerCase()}.${parts[1].toLowerCase()}`;
-    } else {
-      const lastName = parts[0];
-      const firstName = parts[1];
-      const middleName = parts[2];
-      return `${lastName.toLowerCase()}.${firstName.charAt(0).toLowerCase()}${middleName.charAt(0).toLowerCase()}`;
-    }
+  const combineFullName = (last: string, first: string, middle: string) => {
+    const parts = [last, first, middle].filter(part => part.trim() !== '');
+    return parts.join(' ');
   };
 
-  const validateForm = (): boolean => {
-    if (!formData.name || formData.name.trim() === '') {
-      showNotification('ФИО не может быть пустым', 'error');
-      return false;
-    }
+  const updateFullName = (last: string, first: string, middle: string) => {
+    const fullName = combineFullName(last, first, middle);
     
-    if (formData.name.trim().split(/\s+/).length < 2) {
-      showNotification('Введите полное ФИО', 'error');
-      return false;
-    }
-
-    if (!formData.groupNumber || formData.groupNumber.trim() === '') {
-      showNotification('Номер группы не может быть пустой', 'error');
-      return false;
-    }
-
-    if (!formData.login || formData.login.trim() === '') {
-      showNotification('Логин не может быть пустой', 'error');
-      return false;
-    }
-
-    if (!formData.password || formData.password.trim() === '') {
-      showNotification('Пароль не может быть пустой', 'error');
-      return false;
-    }
-
-    return true;
-  };
-
-  const handleNameChange = (name: string) => {
-    setFormData(prev => ({ 
-      ...prev, 
-      name: name,
-      login: generateLoginFromName(name) || prev.login,
+    setFormData(prev => ({
+      ...prev,
+      name: fullName,
+      // login НЕ генерируется автоматически
     }));
   };
 
-  // Генерация нового пароля
+  const handleLastNameChange = (value: string) => {
+    setLastName(value);
+    updateFullName(value, firstName, middleName);
+  };
+
+  const handleFirstNameChange = (value: string) => {
+    setFirstName(value);
+    updateFullName(lastName, value, middleName);
+  };
+
+  const handleMiddleNameChange = (value: string) => {
+    setMiddleName(value);
+    updateFullName(lastName, firstName, value);
+  };
+
   const handleGeneratePassword = () => {
     const newPassword = generateRandomPassword();
     setFormData(prev => ({ ...prev, password: newPassword }));
     showNotification('Новый пароль сгенерирован', 'success');
+  };
+
+  const validateForm = (): boolean => {
+    if (!lastName.trim()) {
+      showNotification('Пожалуйста, заполните поле "Фамилия"', 'error');
+      return false;
+    }
+    
+    if (!firstName.trim()) {
+      showNotification('Пожалуйста, заполните поле "Имя"', 'error');
+      return false;
+    }
+
+    if (!formData.groupNumber || formData.groupNumber.trim() === '') {
+      showNotification('Номер группы не может быть пустым', 'error');
+      return false;
+    }
+
+    if (!formData.login || formData.login.trim() === '') {
+      showNotification('Логин не может быть пустым', 'error');
+      return false;
+    }
+
+    if (!formData.password || formData.password.trim() === '') {
+      showNotification('Пароль не может быть пустым', 'error');
+      return false;
+    }
+
+    return true;
   };
 
   useEffect(() => {
@@ -143,31 +153,46 @@ const StudentModal: React.FC<StudentModalProps> = ({
   }, [existingGroups]);
 
   useEffect(() => {
-    if (student) {
+    if (isNewStudent) {
+      setFormData({
+        id: Date.now(),
+        name: '',
+        groupNumber: '',
+        login: '', 
+        password: generateRandomPassword(),
+      });
+      setLastName('');
+      setFirstName('');
+      setMiddleName('');
+      setIsNewGroup(false);
+    } else if (student) {
       const initialPassword = student.password || generateRandomPassword();
-      const initialLogin = student.login || (student.name ? generateLoginFromName(student.name) : '');
+      const initialLogin = student.login || '';
       
       setFormData({
         ...student,
         login: initialLogin,
         password: initialPassword,
       });
+      
+      const nameParts = student.name.split(' ');
+      setLastName(nameParts[0] || '');
+      setFirstName(nameParts[1] || '');
+      setMiddleName(nameParts[2] || '');
       setIsNewGroup(false);
     }
-  }, [student]); 
+  }, [student, isNewStudent]);
 
-  if (!isOpen || !student) return null;
+  if (!isOpen) return null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     
-    if (name === 'name') {
-      handleNameChange(value);
-    } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
-    }
-    
-    if (name === 'groupNumber') {
+    if (name === 'login') {
+      setFormData(prev => ({ ...prev, login: value }));
+    } else if (name === 'groupNumber') {
+      setFormData(prev => ({ ...prev, groupNumber: value }));
+      
       const filtered = currentGroups.filter(group => 
         group.toLowerCase().includes(value.toLowerCase())
       );
@@ -204,7 +229,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
     }
     
     onSave(formData);
-    showNotification('Студент успешно сохранен', 'success');
+    showNotification(isNewStudent ? 'Студент успешно добавлен' : 'Студент успешно сохранен', 'success');
     onClose();
   };
 
@@ -288,20 +313,45 @@ const StudentModal: React.FC<StudentModalProps> = ({
           fontWeight: '400',
           textAlign: 'center'
         }}>
-          Редактирование студента
+          {isNewStudent ? 'Добавление нового студента' : 'Редактирование студента'}
         </h2>
         
-        <div style={{ marginBottom: '20px' }}>
+        <div style={{ marginBottom: '15px' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-            Фамилия Имя Отчество <span style={{ color: '#f44336' }}>*</span>
+            Фамилия <span style={{ color: '#f44336' }}>*</span>
           </label>
           <input
             type="text"
-            name="name"
-            value={formData.name}
-            onChange={handleChange}
+            value={lastName}
+            onChange={(e) => handleLastNameChange(e.target.value)}
             style={inputStyle}
-            placeholder="Введите ФИО"
+            placeholder="Введите фамилию"
+          />
+        </div>
+
+        <div style={{ marginBottom: '15px' }}>
+          <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            Имя <span style={{ color: '#f44336' }}>*</span>
+          </label>
+          <input
+            type="text"
+            value={firstName}
+            onChange={(e) => handleFirstNameChange(e.target.value)}
+            style={inputStyle}
+            placeholder="Введите имя"
+          />
+        </div>
+
+        <div style={{ marginBottom: '15px' }}>
+          <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            Отчество
+          </label>
+          <input
+            type="text"
+            value={middleName}
+            onChange={(e) => handleMiddleNameChange(e.target.value)}
+            style={inputStyle}
+            placeholder="Введите отчество"
           />
         </div>
         
@@ -409,7 +459,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
               type="text"
               name="password"
               value={formData.password}
-              onChange={handleChange}
+              onChange={(e) => setFormData(prev => ({ ...prev, password: e.target.value }))}
               style={inputStyle}
               placeholder="Сгенерируется автоматически"
             />
@@ -444,10 +494,32 @@ const StudentModal: React.FC<StudentModalProps> = ({
               </svg>
             </button>
           </div>
-          
         </div>
 
         <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+          <button
+            onClick={onClose}
+            style={{
+              padding: '10px 20px',
+              backgroundColor: COLORS.white,
+              color: COLORS.textGray,
+              border: `1px solid ${COLORS.borderGray}`,
+              borderRadius: '10px',
+              cursor: 'pointer',
+              fontSize: '14px',
+              fontWeight: '500',
+              transition: 'all 0.2s ease',
+              fontFamily: 'inherit',
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = COLORS.white;
+            }}
+          >
+            Отмена
+          </button>
           <button
             onClick={handleSave}
             style={{
@@ -469,7 +541,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
               e.currentTarget.style.backgroundColor = COLORS.primary;
             }}
           >
-            Сохранить
+            {isNewStudent ? 'Добавить' : 'Сохранить'}
           </button>
         </div>
       </div>

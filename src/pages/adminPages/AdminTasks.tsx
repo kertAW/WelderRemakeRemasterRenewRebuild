@@ -33,7 +33,7 @@ interface Work {
   action: string;
 }
 
-// логины и пароли  студентов
+// логины и пароли студентов
 const studentsData: Student[] = [
   { id: 1, name: 'Тестов Тест Тестович', groupNumber: 'ehehe', login: 'testov', password: 'test123' },
   { id: 2, name: 'Иванов Иван Иванович', groupNumber: 'ПГ-01', login: 'ivanov', password: 'ivan123' },
@@ -200,6 +200,7 @@ const AdminTasks: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [modalStudent, setModalStudent] = useState<Student | null>(null);
+  const [isNewStudentMode, setIsNewStudentMode] = useState<boolean>(false);
   
   const [allGroups, setAllGroups] = useState<string[]>(() => {
     const groups = students.map(s => s.groupNumber);
@@ -215,30 +216,79 @@ const AdminTasks: React.FC = () => {
 
   const handleInfoClick = (student: Student) => {
     setModalStudent(student);
+    setIsNewStudentMode(false);
+    setIsModalOpen(true);
+  };
+
+  const handleAddStudent = () => {
+    setModalStudent(null);
+    setIsNewStudentMode(true);
     setIsModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setModalStudent(null);
+    setIsNewStudentMode(false);
   };
 
-  const handleSaveStudent = (updatedStudent: Student) => {
-    setStudents(prevStudents => 
-      prevStudents.map(student => 
-        student.id === updatedStudent.id ? updatedStudent : student
-      )
-    );
+  const sendToServer = (studentData: Student) => {
+
+    console.log('📤 Отправка данных на сервер:', JSON.stringify(studentData, null, 2));
     
-    if (selectedStudent?.id === updatedStudent.id) {
-      setSelectedStudent(updatedStudent);
+    return new Promise((resolve) => {
+      setTimeout(() => {
+        console.log('✅ Данные успешно отправлены на сервер');
+        resolve(true);
+      }, 500);
+    });
+  };
+  
+  const handleSaveStudent = async (updatedStudent: Student) => {
+    let savedStudent: Student;
+    
+    if (isNewStudentMode) {
+      const newId = Math.max(...students.map(s => s.id), 0) + 1;
+      const newStudent = { ...updatedStudent, id: newId };
+      
+      setStudents(prev => [...prev, newStudent]);
+      savedStudent = newStudent;
+      
+      const updatedGroups = [...students.map(s => s.groupNumber), newStudent.groupNumber];
+      setAllGroups(Array.from(new Set(updatedGroups)));
+      
+      console.log('создан новый студент:', newStudent);
+    } else {
+
+      setStudents(prevStudents => 
+        prevStudents.map(student => 
+          student.id === updatedStudent.id ? updatedStudent : student
+        )
+      );
+      
+      if (selectedStudent?.id === updatedStudent.id) {
+        setSelectedStudent(updatedStudent);
+      }
+      
+      savedStudent = updatedStudent;
+      console.log(' Обновлен студент:', updatedStudent);
     }
+    
+    await sendToServer(savedStudent);
+    
+    console.log('объект для отправки на бэкенд:', {
+      student: savedStudent,
+      timestamp: new Date().toISOString(),
+      action: isNewStudentMode ? 'create' : 'update'
+    });
+        
+    handleCloseModal();
   };
 
   const handleAddNewGroup = (newGroup: string) => {
     setAllGroups(prev => {
       if (!prev.includes(newGroup)) {
-        console.log('Добавлена новая группа:', newGroup);
+        console.log('📁 Добавлена новая группа:', newGroup);
         return [...prev, newGroup];
       }
       return prev;
@@ -285,7 +335,7 @@ const AdminTasks: React.FC = () => {
       <div style={{ width: '450px', minWidth: '450px', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '12px 16px 0 16px', display: 'flex', gap: '6px', borderBottom: `1px solid ${COLORS.borderGray}`, paddingBottom: '8px' }}>
           <button
-            onClick={() => handleButtonClick('addStudent')}
+            onClick={handleAddStudent}
             style={{
               padding: '4px 10px',
               backgroundColor: activeButton === 'addStudent' ? COLORS.primary : COLORS.white,
@@ -577,6 +627,7 @@ const AdminTasks: React.FC = () => {
         onSave={handleSaveStudent}
         existingGroups={allGroups}
         onAddNewGroup={handleAddNewGroup}
+        isNewStudent={isNewStudentMode}
       />
 
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
