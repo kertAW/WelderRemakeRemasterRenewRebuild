@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import StudentModal from '../../components/StudentModal';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -16,6 +17,8 @@ interface Student {
   id: number;
   name: string;
   groupNumber: string;
+  login?: string;
+  password?: string;
 }
 
 interface Work {
@@ -30,11 +33,12 @@ interface Work {
   action: string;
 }
 
+// логины и пароли  студентов
 const studentsData: Student[] = [
-  { id: 1, name: 'Тестов Тест Тестович', groupNumber: 'ehehe' },
-  { id: 2, name: 'Иванов Иван Иванович', groupNumber: 'ПГ-01' },
-  { id: 3, name: 'Петрова Анна Сергеевна', groupNumber: 'ПГ-02' },
-  { id: 4, name: 'Сидоров Дмитрий Алексеевич', groupNumber: 'ПГ-01' },
+  { id: 1, name: 'Тестов Тест Тестович', groupNumber: 'ehehe', login: 'testov', password: 'test123' },
+  { id: 2, name: 'Иванов Иван Иванович', groupNumber: 'ПГ-01', login: 'ivanov', password: 'ivan123' },
+  { id: 3, name: 'Петрова Анна Сергеевна', groupNumber: 'ПГ-02', login: 'petrova', password: 'anna456' },
+  { id: 4, name: 'Сидоров Дмитрий Алексеевич', groupNumber: 'ПГ-01', login: 'sidorov', password: 'dmitry789' },
 ];
 
 const worksData: Record<number, Work[]> = {
@@ -58,7 +62,8 @@ const StudentsTable: React.FC<{
   students: Student[];
   selectedStudent: Student | null;
   onStudentClick: (student: Student) => void;
-}> = ({ students, selectedStudent, onStudentClick }) => {
+  onInfoClick: (student: Student) => void;
+}> = ({ students, selectedStudent, onStudentClick, onInfoClick }) => {
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
       <thead>
@@ -94,10 +99,26 @@ const StudentsTable: React.FC<{
             <td style={{ padding: '8px', color: '#333', borderBottom: `1px solid ${COLORS.borderGray}` }}>{student.groupNumber}</td>
             <td style={{ padding: '8px', borderBottom: `1px solid ${COLORS.borderGray}` }}>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill={COLORS.primary} viewBox="0 0 16 16" style={{ cursor: 'pointer' }}>
+                <svg 
+                  xmlns="http://www.w3.org/2000/svg" 
+                  width="14" 
+                  height="14" 
+                  fill={COLORS.primary} 
+                  viewBox="0 0 16 16" 
+                  style={{ cursor: 'pointer' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onInfoClick(student);
+                  }}
+                >
                   <path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm8.93 4.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM8 5.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/>
                 </svg>
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill={COLORS.danger} viewBox="0 0 16 16" style={{ cursor: 'pointer' }}>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill={COLORS.danger} viewBox="0 0 16 16" style={{ cursor: 'pointer' }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    console.log(`Удалить студента: ${student.name}`);
+                  }}
+                >
                   <path d="M11 1.5v1h3.5a.5.5 0 0 1 0 1h-.538l-.853 10.66A2 2 0 0 1 11.115 16h-6.23a2 2 0 0 1-1.994-1.84L2.038 3.5H1.5a.5.5 0 0 1 0-1H5v-1A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5m-5 0v1h4v-1a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5M4.5 5.029l.5 8.5a.5.5 0 1 0 .998-.06l-.5-8.5a.5.5 0 1 0-.998.06m6.53-.528a.5.5 0 0 0-.528.47l-.5 8.5a.5.5 0 0 0 .998.058l.5-8.5a.5.5 0 0 0-.47-.528M8 4.5a.5.5 0 0 0-.5.5v8.5a.5.5 0 0 0 1 0V5a.5.5 0 0 0-.5-.5"/>
                 </svg>
               </div>
@@ -170,18 +191,58 @@ const WorksTable: React.FC<{ works: Work[] }> = ({ works }) => {
 };
 
 const AdminTasks: React.FC = () => {
+  const [students, setStudents] = useState<Student[]>(studentsData);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [studentWorks, setStudentWorks] = useState<Work[]>([]);
   const [activeButton, setActiveButton] = useState<string | null>(null);
   const [isMaterialsOpen, setIsMaterialsOpen] = useState<boolean>(false);
   const [isTestsOpen, setIsTestsOpen] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
+  const [modalStudent, setModalStudent] = useState<Student | null>(null);
+  
+  const [allGroups, setAllGroups] = useState<string[]>(() => {
+    const groups = students.map(s => s.groupNumber);
+    return Array.from(new Set(groups));
+  });
 
   const handleStudentClick = (student: Student) => {
     setSelectedStudent(student);
     setStudentWorks(worksData[student.id] || []);
     setIsMaterialsOpen(false);
     setIsTestsOpen(false);
+  };
+
+  const handleInfoClick = (student: Student) => {
+    setModalStudent(student);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setModalStudent(null);
+  };
+
+  const handleSaveStudent = (updatedStudent: Student) => {
+    setStudents(prevStudents => 
+      prevStudents.map(student => 
+        student.id === updatedStudent.id ? updatedStudent : student
+      )
+    );
+    
+    if (selectedStudent?.id === updatedStudent.id) {
+      setSelectedStudent(updatedStudent);
+    }
+  };
+
+  const handleAddNewGroup = (newGroup: string) => {
+    setAllGroups(prev => {
+      if (!prev.includes(newGroup)) {
+        console.log('Добавлена новая группа:', newGroup);
+        return [...prev, newGroup];
+      }
+      return prev;
+    });
   };
 
   const handleButtonClick = (buttonName: string) => {
@@ -369,11 +430,16 @@ const AdminTasks: React.FC = () => {
         </div>
 
         <div style={{ padding: '12px 16px 0 16px', flexShrink: 0 }}>
-          <h2 style={{ fontSize: '14px', fontWeight: '600', color: COLORS.textGray, margin: 0 }}>Студенты ({studentsData.length})</h2>
+          <h2 style={{ fontSize: '14px', fontWeight: '600', color: COLORS.textGray, margin: 0 }}>Студенты ({students.length})</h2>
         </div>
         
         <div style={{ flex: 1, overflow: 'auto', padding: '8px' }}>
-          <StudentsTable students={studentsData} selectedStudent={selectedStudent} onStudentClick={handleStudentClick} />
+          <StudentsTable 
+            students={students} 
+            selectedStudent={selectedStudent} 
+            onStudentClick={handleStudentClick}
+            onInfoClick={handleInfoClick}
+          />
         </div>
       </div>
 
@@ -503,6 +569,15 @@ const AdminTasks: React.FC = () => {
           )}
         </div>
       </div>
+
+      <StudentModal 
+        student={modalStudent} 
+        isOpen={isModalOpen} 
+        onClose={handleCloseModal}
+        onSave={handleSaveStudent}
+        existingGroups={allGroups}
+        onAddNewGroup={handleAddNewGroup}
+      />
 
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
     </div>
