@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
 
-
 const COLORS = {
   primary: '#7b61ff',
   secondary: '#8a2be2',
@@ -70,9 +69,9 @@ const StudentsTable: React.FC<{
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
       <thead>
         <tr>
-          <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>ФИО</th>
-          <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Группа</th>
-          <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Действия</th>
+          <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>ФИО</th>
+          <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Группа</th>
+          <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Действия</th>
         </tr>
       </thead>
       <tbody>
@@ -97,10 +96,10 @@ const StudentsTable: React.FC<{
               }
             }}
           >
-            <td style={{ padding: '8px', color: '#333', borderBottom: `1px solid ${COLORS.borderGray}` }}>{student.name}</td>
-            <td style={{ padding: '8px', color: '#333', borderBottom: `1px solid ${COLORS.borderGray}` }}>{student.groupNumber}</td>
-            <td style={{ padding: '8px', borderBottom: `1px solid ${COLORS.borderGray}` }}>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderBottom: `1px solid ${COLORS.borderGray}` }}>{student.name}</td>
+            <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderBottom: `1px solid ${COLORS.borderGray}` }}>{student.groupNumber}</td>
+            <td style={{ textAlign: 'center', padding: '8px', borderBottom: `1px solid ${COLORS.borderGray}` }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
                 <svg 
                   xmlns="http://www.w3.org/2000/svg" 
                   width="14" 
@@ -148,14 +147,14 @@ const WorksTable: React.FC<{ works: Work[] }> = ({ works }) => {
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', minWidth: '1000px' }}>
         <thead>
           <tr>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Наименование</th>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Тип задания</th>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Тип сварки</th>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Заготовка</th>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Дата</th>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Статус</th>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Оценка</th>
-            <th style={{ textAlign: 'left', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Действие</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Наименование</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Тип задания</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Тип сварки</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Заготовка</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Дата</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Статус</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Оценка</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Действие</th>
           </tr>
         </thead>
         <tbody>
@@ -166,16 +165,16 @@ const WorksTable: React.FC<{ works: Work[] }> = ({ works }) => {
               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.documentHover; }}
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
             >
-              <td style={{ padding: '8px', color: '#333' }}>{work.name}</td>
-              <td style={{ padding: '8px', color: '#333' }}>{work.taskType}</td>
-              <td style={{ padding: '8px', color: '#333', maxWidth: '200px', wordWrap: 'break-word' }}>{work.weldType}</td>
-              <td style={{ padding: '8px', color: '#333' }}>{work.workpiece}</td>
-              <td style={{ padding: '8px', color: '#333' }}>{work.date}</td>
-              <td style={{ padding: '8px' }}>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.name}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.taskType}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', maxWidth: '200px', wordWrap: 'break-word', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.weldType}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.workpiece}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.date}</td>
+              <td style={{ textAlign: 'center', padding: '8px', borderRight: `1px solid ${COLORS.borderGray}` }}>
                 <span style={getStatusStyle(work.status)}>{work.status}</span>
               </td>
-              <td style={{ padding: '8px', color: '#333' }}>{work.grade}</td>
-              <td style={{ padding: '8px' }}>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.grade}</td>
+              <td style={{ textAlign: 'center', padding: '8px' }}>
                 <button
                   style={{ background: 'none', border: 'none', color: COLORS.primary, cursor: 'pointer', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', transition: 'all 0.2s ease' }}
                   onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.backgroundLight; e.currentTarget.style.transform = 'scale(1.05)'; }}

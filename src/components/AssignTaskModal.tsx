@@ -59,7 +59,8 @@ const SingleRange: React.FC<{
   onChange: (value: number) => void;
   step?: number;
   disabled?: boolean;
-}> = ({ min, max, value, onChange, step = 1, disabled = false }) => {
+  label?: string;
+}> = ({ min, max, value, onChange, step = 1, disabled = false, label }) => {
   const [isDragging, setIsDragging] = useState(false);
   const sliderRef = useRef<HTMLDivElement>(null);
 
@@ -100,6 +101,11 @@ const SingleRange: React.FC<{
 
   return (
     <div style={{ flex: 1 }}>
+      {label && (
+        <div style={{ marginBottom: '6px', fontSize: '11px', color: '#999', fontWeight: '500' }}>
+          {label}
+        </div>
+      )}
       <div style={{ textAlign: 'center', marginBottom: '4px' }}>
         <span style={{ fontSize: '13px', fontWeight: '700', color: COLORS.primary }}>{value}</span>
       </div>
@@ -107,9 +113,9 @@ const SingleRange: React.FC<{
         ref={sliderRef}
         style={{
           position: 'relative',
-          height: '4px',
+          height: '8px',
           backgroundColor: '#e0e0e0',
-          borderRadius: '2px',
+          borderRadius: '4px',
           cursor: disabled ? 'not-allowed' : 'pointer',
           opacity: disabled ? 0.5 : 1,
         }}
@@ -123,7 +129,7 @@ const SingleRange: React.FC<{
             height: '100%',
             width: `${percentage}%`,
             backgroundColor: COLORS.primary,
-            borderRadius: '2px',
+            borderRadius: '4px',
             transition: isDragging ? 'none' : 'width 0.1s ease',
           }}
         />
@@ -133,8 +139,8 @@ const SingleRange: React.FC<{
             left: `${percentage}%`,
             top: '50%',
             transform: 'translate(-50%, -50%)',
-            width: '12px',
-            height: '12px',
+            width: '16px',
+            height: '16px',
             backgroundColor: COLORS.primary,
             borderRadius: '50%',
             cursor: disabled ? 'not-allowed' : 'pointer',
@@ -143,7 +149,7 @@ const SingleRange: React.FC<{
           }}
           onMouseEnter={(e) => {
             if (!disabled) {
-              e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1.3)';
+              e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1.2)';
               e.currentTarget.style.backgroundColor = COLORS.primaryHover;
             }
           }}
@@ -163,7 +169,7 @@ const SingleRange: React.FC<{
   );
 };
 
-// Компонент парных ползунков
+// Компонент парных ползунков с подписями слева
 const RangePair: React.FC<{
   label: string;
   minValue: number;
@@ -176,7 +182,7 @@ const RangePair: React.FC<{
 }> = ({ label, minValue, maxValue, onMinChange, onMaxChange, overallMin, overallMax, step = 1 }) => {
   return (
     <div style={{ marginBottom: '20px' }}>
-      <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+      <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
         {label}
       </div>
       <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
@@ -187,6 +193,7 @@ const RangePair: React.FC<{
           onChange={onMinChange}
           step={step}
           disabled={false}
+          label="Минимум"
         />
         <SingleRange
           min={overallMin}
@@ -195,6 +202,7 @@ const RangePair: React.FC<{
           onChange={onMaxChange}
           step={step}
           disabled={false}
+          label="Максимум"
         />
       </div>
     </div>
@@ -229,13 +237,13 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
   const [horizontalAngleMin, setHorizontalAngleMin] = useState<number>(0);
   const [horizontalAngleMax, setHorizontalAngleMax] = useState<number>(100);
   
-  const [verticalAngleMin, setVerticalAngleMin] = useState<number>(1);
+  const [verticalAngleMin, setVerticalAngleMin] = useState<number>(0);
   const [verticalAngleMax, setVerticalAngleMax] = useState<number>(100);
   
   const [arcLengthMin, setArcLengthMin] = useState<number>(0);
   const [arcLengthMax, setArcLengthMax] = useState<number>(5);
   
-  const [speedMin, setSpeedMin] = useState<number>(1);
+  const [speedMin, setSpeedMin] = useState<number>(0);
   const [speedMax, setSpeedMax] = useState<number>(20);
 
   const normalizeString = (str: string) => str.toLowerCase().trim();
@@ -396,11 +404,11 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
       });
       setHorizontalAngleMin(0);
       setHorizontalAngleMax(100);
-      setVerticalAngleMin(1);
+      setVerticalAngleMin(0);
       setVerticalAngleMax(100);
       setArcLengthMin(0);
       setArcLengthMax(5);
-      setSpeedMin(1);
+      setSpeedMin(0);
       setSpeedMax(20);
       setSearchQuery('');
       setSelectedStudents([]);
@@ -422,11 +430,11 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
     });
     setHorizontalAngleMin(0);
     setHorizontalAngleMax(100);
-    setVerticalAngleMin(1);
+    setVerticalAngleMin(0);
     setVerticalAngleMax(100);
     setArcLengthMin(0);
     setArcLengthMax(5);
-    setSpeedMin(1);
+    setSpeedMin(0);
     setSpeedMax(20);
     setSearchQuery('');
     setSelectedStudents([]);
@@ -755,7 +763,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               maxValue={verticalAngleMax}
               onMinChange={handleVerticalMinChange}
               onMaxChange={handleVerticalMaxChange}
-              overallMin={1}
+              overallMin={0}
               overallMax={100}
               step={1}
             />
@@ -777,7 +785,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               maxValue={speedMax}
               onMinChange={handleSpeedMinChange}
               onMaxChange={handleSpeedMaxChange}
-              overallMin={1}
+              overallMin={0}
               overallMax={20}
               step={1}
             />
