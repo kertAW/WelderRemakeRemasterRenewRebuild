@@ -18,7 +18,6 @@ export const showGlobalNotification = (message: string, type: 'success' | 'error
   }
 };
 
-// Компонент для глобальной обработки ошибок
 const GlobalErrorHandler: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 

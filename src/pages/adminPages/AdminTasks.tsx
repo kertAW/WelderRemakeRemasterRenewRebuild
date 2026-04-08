@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import StudentModal from '../../components/StudentModal';
+import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
+
 
 const COLORS = {
   primary: '#7b61ff',
@@ -198,6 +200,7 @@ const AdminTasks: React.FC = () => {
   const [isMaterialsOpen, setIsMaterialsOpen] = useState<boolean>(false);
   const [isTestsOpen, setIsTestsOpen] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [modalStudent, setModalStudent] = useState<Student | null>(null);
   const [isNewStudentMode, setIsNewStudentMode] = useState<boolean>(false);
@@ -206,6 +209,9 @@ const AdminTasks: React.FC = () => {
     const groups = students.map(s => s.groupNumber);
     return Array.from(new Set(groups));
   });
+
+  // Состояния для модального окна назначения задания
+  const [isAssignModalOpen, setIsAssignModalOpen] = useState<boolean>(false);
 
   const handleStudentClick = (student: Student) => {
     setSelectedStudent(student);
@@ -233,7 +239,6 @@ const AdminTasks: React.FC = () => {
   };
 
   const sendToServer = (studentData: Student) => {
-
     console.log('📤 Отправка данных на сервер:', JSON.stringify(studentData, null, 2));
     
     return new Promise((resolve) => {
@@ -257,9 +262,8 @@ const AdminTasks: React.FC = () => {
       const updatedGroups = [...students.map(s => s.groupNumber), newStudent.groupNumber];
       setAllGroups(Array.from(new Set(updatedGroups)));
       
-      console.log('создан новый студент:', newStudent);
+      console.log('Создан новый студент:', newStudent);
     } else {
-
       setStudents(prevStudents => 
         prevStudents.map(student => 
           student.id === updatedStudent.id ? updatedStudent : student
@@ -271,12 +275,12 @@ const AdminTasks: React.FC = () => {
       }
       
       savedStudent = updatedStudent;
-      console.log(' Обновлен студент:', updatedStudent);
+      console.log('Обновлен студент:', updatedStudent);
     }
     
     await sendToServer(savedStudent);
     
-    console.log('объект для отправки на бэкенд:', {
+    console.log('Объект для отправки на бэкенд:', {
       student: savedStudent,
       timestamp: new Date().toISOString(),
       action: isNewStudentMode ? 'create' : 'update'
@@ -296,11 +300,53 @@ const AdminTasks: React.FC = () => {
   };
 
   const handleButtonClick = (buttonName: string) => {
-    setActiveButton(buttonName);
-    console.log(`Нажата кнопка: ${buttonName}`);
-    setTimeout(() => {
-      setActiveButton(null);
-    }, 2000);
+    if (buttonName === 'assignTask') {
+      setIsAssignModalOpen(true);
+    } else {
+      setActiveButton(buttonName);
+      console.log(`Нажата кнопка: ${buttonName}`);
+      setTimeout(() => {
+        setActiveButton(null);
+      }, 2000);
+    }
+  };
+
+  const handleAssignTask = (data: AssignmentData) => {
+    console.log('Назначено задание для студентов:', data.selectedStudents);
+    console.log('Параметры задания:', {
+      weldType: data.weldType,
+      weldMode: data.weldMode,
+      workpiece: data.workpiece,
+      selectedParams: data.selectedParams,
+      weldBeyondLimit: data.weldBeyondLimit,
+    });
+    
+    data.selectedStudents.forEach(student => {
+      const newWork: Work = {
+        id: Date.now() + student.id,
+        name: `${data.weldMode} (${data.weldType})`,
+        taskType: data.weldMode === 'Сварка (Обучение)' ? 'Обучение' : 'Практика',
+        weldType: data.weldType,
+        workpiece: data.workpiece,
+        date: new Date().toLocaleDateString('ru-RU'),
+        status: 'Не начато',
+        grade: '-',
+        action: 'Ожидает',
+      };
+      
+      if (!worksData[student.id]) {
+        worksData[student.id] = [];
+      }
+      worksData[student.id] = [...worksData[student.id], newWork];
+      
+      if (selectedStudent?.id === student.id) {
+        setStudentWorks(prev => [...prev, newWork]);
+      }
+    });
+  };
+
+  const handleCloseAssignModal = () => {
+    setIsAssignModalOpen(false);
   };
 
   const handleMaterialsToggle = () => {
@@ -332,6 +378,13 @@ const AdminTasks: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px' }}>
+      <AssignTaskModal
+        isOpen={isAssignModalOpen}
+        onClose={handleCloseAssignModal}
+        onSubmit={handleAssignTask}
+        studentsList={students}
+      />
+
       <div style={{ width: '450px', minWidth: '450px', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '12px 16px 0 16px', display: 'flex', gap: '6px', borderBottom: `1px solid ${COLORS.borderGray}`, paddingBottom: '8px' }}>
           <button
