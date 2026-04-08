@@ -51,16 +51,15 @@ export interface AssignmentData {
   selectedStudents: Student[];
 }
 
-const CustomRange: React.FC<{
+// Компонент одного ползунка
+const SingleRange: React.FC<{
   min: number;
   max: number;
   value: number;
   onChange: (value: number) => void;
   step?: number;
-  isMin?: boolean;
-  siblingValue?: number;
   disabled?: boolean;
-}> = ({ min, max, value, onChange, step = 1, isMin = true, siblingValue, disabled = false }) => {
+}> = ({ min, max, value, onChange, step = 1, disabled = false }) => {
   const [isDragging, setIsDragging] = useState(false);
   const sliderRef = useRef<HTMLDivElement>(null);
 
@@ -81,15 +80,6 @@ const CustomRange: React.FC<{
     const steppedValue = Math.round(newValue / step) * step;
     let finalValue = Math.min(max, Math.max(min, steppedValue));
     
-    if (isMin && siblingValue !== undefined && finalValue >= siblingValue) {
-      finalValue = siblingValue - step;
-      if (finalValue < min) finalValue = min;
-    }
-    if (!isMin && siblingValue !== undefined && finalValue <= siblingValue) {
-      finalValue = siblingValue + step;
-      if (finalValue > max) finalValue = max;
-    }
-    
     onChange(finalValue);
   };
 
@@ -109,45 +99,104 @@ const CustomRange: React.FC<{
   }, [isDragging]);
 
   return (
-    <div
-      ref={sliderRef}
-      style={{
-        position: 'relative',
-        height: '8px',
-        backgroundColor: disabled ? '#e8e8e8' : COLORS.borderGray,
-        borderRadius: '4px',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-      }}
-      onMouseDown={handleMouseDown}
-    >
+    <div style={{ flex: 1 }}>
+      <div style={{ textAlign: 'center', marginBottom: '4px' }}>
+        <span style={{ fontSize: '13px', fontWeight: '700', color: COLORS.primary }}>{value}</span>
+      </div>
       <div
+        ref={sliderRef}
         style={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          height: '100%',
-          width: `${percentage}%`,
-          backgroundColor: disabled ? '#aaa' : COLORS.primary,
-          borderRadius: '4px',
-          transition: isDragging ? 'none' : 'width 0.1s ease',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          left: `${percentage}%`,
-          top: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: '16px',
-          height: '16px',
-          backgroundColor: disabled ? '#aaa' : COLORS.primary,
-          borderRadius: '50%',
+          position: 'relative',
+          height: '4px',
+          backgroundColor: '#e0e0e0',
+          borderRadius: '2px',
           cursor: disabled ? 'not-allowed' : 'pointer',
-          boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
-          transition: isDragging ? 'none' : 'left 0.1s ease',
+          opacity: disabled ? 0.5 : 1,
         }}
-      />
+        onMouseDown={handleMouseDown}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            height: '100%',
+            width: `${percentage}%`,
+            backgroundColor: COLORS.primary,
+            borderRadius: '2px',
+            transition: isDragging ? 'none' : 'width 0.1s ease',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            left: `${percentage}%`,
+            top: '50%',
+            transform: 'translate(-50%, -50%)',
+            width: '12px',
+            height: '12px',
+            backgroundColor: COLORS.primary,
+            borderRadius: '50%',
+            cursor: disabled ? 'not-allowed' : 'pointer',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+            transition: isDragging ? 'none' : 'left 0.1s ease',
+          }}
+          onMouseEnter={(e) => {
+            if (!disabled) {
+              e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1.3)';
+              e.currentTarget.style.backgroundColor = COLORS.primaryHover;
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (!disabled) {
+              e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1)';
+              e.currentTarget.style.backgroundColor = COLORS.primary;
+            }
+          }}
+        />
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
+        <span style={{ fontSize: '10px', color: '#999' }}>{min}</span>
+        <span style={{ fontSize: '10px', color: '#999' }}>{max}</span>
+      </div>
+    </div>
+  );
+};
+
+// Компонент парных ползунков
+const RangePair: React.FC<{
+  label: string;
+  minValue: number;
+  maxValue: number;
+  onMinChange: (value: number) => void;
+  onMaxChange: (value: number) => void;
+  overallMin: number;
+  overallMax: number;
+  step?: number;
+}> = ({ label, minValue, maxValue, onMinChange, onMaxChange, overallMin, overallMax, step = 1 }) => {
+  return (
+    <div style={{ marginBottom: '20px' }}>
+      <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+        {label}
+      </div>
+      <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+        <SingleRange
+          min={overallMin}
+          max={overallMax}
+          value={minValue}
+          onChange={onMinChange}
+          step={step}
+          disabled={false}
+        />
+        <SingleRange
+          min={overallMin}
+          max={overallMax}
+          value={maxValue}
+          onChange={onMaxChange}
+          step={step}
+          disabled={false}
+        />
+      </div>
     </div>
   );
 };
@@ -178,10 +227,10 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
   });
   
   const [horizontalAngleMin, setHorizontalAngleMin] = useState<number>(0);
-  const [horizontalAngleMax, setHorizontalAngleMax] = useState<number>(90);
+  const [horizontalAngleMax, setHorizontalAngleMax] = useState<number>(100);
   
-  const [verticalAngleMin, setVerticalAngleMin] = useState<number>(0);
-  const [verticalAngleMax, setVerticalAngleMax] = useState<number>(90);
+  const [verticalAngleMin, setVerticalAngleMin] = useState<number>(1);
+  const [verticalAngleMax, setVerticalAngleMax] = useState<number>(100);
   
   const [arcLengthMin, setArcLengthMin] = useState<number>(0);
   const [arcLengthMax, setArcLengthMax] = useState<number>(5);
@@ -307,7 +356,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
       [param]: !prev[param]
     }));
   };
-//создание обьекта задания
+
   const handleSubmit = () => {
     if (selectedWeldType && selectedWeldMode && selectedWorkpiece && selectedStudents.length > 0) {
       const assignmentData: AssignmentData = {
@@ -346,9 +395,9 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
         speed: false,
       });
       setHorizontalAngleMin(0);
-      setHorizontalAngleMax(90);
-      setVerticalAngleMin(0);
-      setVerticalAngleMax(90);
+      setHorizontalAngleMax(100);
+      setVerticalAngleMin(1);
+      setVerticalAngleMax(100);
       setArcLengthMin(0);
       setArcLengthMax(5);
       setSpeedMin(1);
@@ -372,9 +421,9 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
       speed: false,
     });
     setHorizontalAngleMin(0);
-    setHorizontalAngleMax(90);
-    setVerticalAngleMin(0);
-    setVerticalAngleMax(90);
+    setHorizontalAngleMax(100);
+    setVerticalAngleMin(1);
+    setVerticalAngleMax(100);
     setArcLengthMin(0);
     setArcLengthMax(5);
     setSpeedMin(1);
@@ -503,10 +552,11 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             `}
           </style>
 
+          {/* Тип сварки */}
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите тип сварки <span style={{ color: '#f44336' }}>*</span>
-            </label>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'row', gap: '10px', flexWrap: 'wrap' }}>
               {[
                 'Полуавтоматическая сварка в среде защитных газов MIG (инертные газы)',
@@ -545,10 +595,11 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             </div>
           </div>
 
+          {/* Режим сварки */}
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите режим сварки <span style={{ color: '#f44336' }}>*</span>
-            </label>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'row', gap: '10px', flexWrap: 'wrap' }}>
               {['Сварка (Обучение)', 'Сварка (Практика)'].map((mode) => {
                 const isSelected = selectedWeldMode === mode;
@@ -582,10 +633,11 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             </div>
           </div>
 
+          {/* Выбор заготовки */}
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите заготовку <span style={{ color: '#f44336' }}>*</span>
-            </label>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'row', gap: '10px', flexWrap: 'wrap' }}>
               {[
                 'Стыковое соединение',
@@ -625,12 +677,13 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             </div>
           </div>
 
+          {/* Блок контролируемых параметров с чекбоксами */}
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выбор контролируемых параметров сварки
-            </label>
+            </div>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
@@ -684,178 +737,57 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               </label>
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              <div style={{ opacity: selectedParams.horizontalAngle ? 1 : 0.5 }}>
-                <div style={{ marginBottom: '8px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: '500', color: '#666' }}>Горизонтальный градус угла</span>
-                </div>
-                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Минимум °</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.horizontalAngle ? COLORS.primary : '#aaa', fontWeight: '500' }}>{horizontalAngleMin}°</span>
-                    </div>
-                    <CustomRange
-                      min={0}
-                      max={90}
-                      value={horizontalAngleMin}
-                      onChange={handleHorizontalMinChange}
-                      step={1}
-                      isMin={true}
-                      siblingValue={horizontalAngleMax}
-                      disabled={!selectedParams.horizontalAngle}
-                    />
-                  </div>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Максимум °</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.horizontalAngle ? COLORS.primary : '#aaa', fontWeight: '500' }}>{horizontalAngleMax}°</span>
-                    </div>
-                    <CustomRange
-                      min={0}
-                      max={90}
-                      value={horizontalAngleMax}
-                      onChange={handleHorizontalMaxChange}
-                      step={1}
-                      isMin={false}
-                      siblingValue={horizontalAngleMin}
-                      disabled={!selectedParams.horizontalAngle}
-                    />
-                  </div>
-                </div>
-              </div>
+            {/* Парные ползунки */}
+            <RangePair
+              label="Горизонтальный градус угла"
+              minValue={horizontalAngleMin}
+              maxValue={horizontalAngleMax}
+              onMinChange={handleHorizontalMinChange}
+              onMaxChange={handleHorizontalMaxChange}
+              overallMin={0}
+              overallMax={100}
+              step={1}
+            />
 
-              <div style={{ opacity: selectedParams.verticalAngle ? 1 : 0.5 }}>
-                <div style={{ marginBottom: '8px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: '500', color: '#666' }}>Вертикальный градус угла</span>
-                </div>
-                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Минимум °</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.verticalAngle ? COLORS.primary : '#aaa', fontWeight: '500' }}>{verticalAngleMin}°</span>
-                    </div>
-                    <CustomRange
-                      min={0}
-                      max={90}
-                      value={verticalAngleMin}
-                      onChange={handleVerticalMinChange}
-                      step={1}
-                      isMin={true}
-                      siblingValue={verticalAngleMax}
-                      disabled={!selectedParams.verticalAngle}
-                    />
-                  </div>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Максимум °</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.verticalAngle ? COLORS.primary : '#aaa', fontWeight: '500' }}>{verticalAngleMax}°</span>
-                    </div>
-                    <CustomRange
-                      min={0}
-                      max={90}
-                      value={verticalAngleMax}
-                      onChange={handleVerticalMaxChange}
-                      step={1}
-                      isMin={false}
-                      siblingValue={verticalAngleMin}
-                      disabled={!selectedParams.verticalAngle}
-                    />
-                  </div>
-                </div>
-              </div>
+            <RangePair
+              label="Вертикальный градус угла"
+              minValue={verticalAngleMin}
+              maxValue={verticalAngleMax}
+              onMinChange={handleVerticalMinChange}
+              onMaxChange={handleVerticalMaxChange}
+              overallMin={1}
+              overallMax={100}
+              step={1}
+            />
 
-              <div style={{ opacity: selectedParams.arcLength ? 1 : 0.5 }}>
-                <div style={{ marginBottom: '8px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: '500', color: '#666' }}>Длина дуги</span>
-                </div>
-                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Минимум (мм)</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.arcLength ? COLORS.primary : '#aaa', fontWeight: '500' }}>{arcLengthMin.toFixed(1)} мм</span>
-                    </div>
-                    <CustomRange
-                      min={0}
-                      max={10}
-                      value={arcLengthMin}
-                      onChange={handleArcLengthMinChange}
-                      step={0.5}
-                      isMin={true}
-                      siblingValue={arcLengthMax}
-                      disabled={!selectedParams.arcLength}
-                    />
-                  </div>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Максимум (мм)</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.arcLength ? COLORS.primary : '#aaa', fontWeight: '500' }}>{arcLengthMax.toFixed(1)} мм</span>
-                    </div>
-                    <CustomRange
-                      min={0}
-                      max={10}
-                      value={arcLengthMax}
-                      onChange={handleArcLengthMaxChange}
-                      step={0.5}
-                      isMin={false}
-                      siblingValue={arcLengthMin}
-                      disabled={!selectedParams.arcLength}
-                    />
-                  </div>
-                </div>
-              </div>
+            <RangePair
+              label="Длина дуги"
+              minValue={arcLengthMin}
+              maxValue={arcLengthMax}
+              onMinChange={handleArcLengthMinChange}
+              onMaxChange={handleArcLengthMaxChange}
+              overallMin={0}
+              overallMax={5}
+              step={0.5}
+            />
 
-              <div style={{ opacity: selectedParams.speed ? 1 : 0.5 }}>
-                <div style={{ marginBottom: '8px' }}>
-                  <span style={{ fontSize: '13px', fontWeight: '500', color: '#666' }}>Скорость сварки</span>
-                </div>
-                <div style={{ display: 'flex', gap: '20px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Минимум (мм/с)</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.speed ? COLORS.primary : '#aaa', fontWeight: '500' }}>{speedMin} мм/с</span>
-                    </div>
-                    <CustomRange
-                      min={1}
-                      max={20}
-                      value={speedMin}
-                      onChange={handleSpeedMinChange}
-                      step={1}
-                      isMin={true}
-                      siblingValue={speedMax}
-                      disabled={!selectedParams.speed}
-                    />
-                  </div>
-                  <div style={{ flex: 1, minWidth: '140px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
-                      <span style={{ fontSize: '12px', color: '#999' }}>Максимум (мм/с)</span>
-                      <span style={{ fontSize: '12px', color: selectedParams.speed ? COLORS.primary : '#aaa', fontWeight: '500' }}>{speedMax} мм/с</span>
-                    </div>
-                    <CustomRange
-                      min={1}
-                      max={20}
-                      value={speedMax}
-                      onChange={handleSpeedMaxChange}
-                      step={1}
-                      isMin={false}
-                      siblingValue={speedMin}
-                      disabled={!selectedParams.speed}
-                    />
-                  </div>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
-                  <span style={{ fontSize: '10px', color: COLORS.textGray }}>1 мм/с</span>
-                  <span style={{ fontSize: '10px', color: COLORS.textGray }}>10 мм/с</span>
-                  <span style={{ fontSize: '10px', color: COLORS.textGray }}>20 мм/с</span>
-                </div>
-              </div>
-            </div>
+            <RangePair
+              label="Скорость сварки"
+              minValue={speedMin}
+              maxValue={speedMax}
+              onMinChange={handleSpeedMinChange}
+              onMaxChange={handleSpeedMaxChange}
+              overallMin={1}
+              overallMax={20}
+              step={1}
+            />
           </div>
 
+          {/* Выбор студентов */}
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
+            <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите студентов для назначения задания <span style={{ color: '#f44336' }}>*</span>
-            </label>
+            </div>
             
             <div style={{ position: 'relative', marginBottom: '16px' }}>
               <div style={{
