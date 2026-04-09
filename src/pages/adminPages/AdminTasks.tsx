@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
+import WeldingDetailsModal from '../../components/WeldingDetailsModal';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -32,7 +33,205 @@ interface Work {
   status: string;
   grade: string;
   action: string;
+  weldingTaskId?: number;
 }
+
+interface ChartDataPoint {
+  time: number;
+  value: number;
+}
+
+interface WeldingTaskData {
+  WeldingTaskId: number;
+  AngleOX: number;
+  AngleOZ: number;
+  ArcLength: number;
+  ArcTearing: number;
+  WeldingVelocity: number;
+  OutOffStitch: number;
+  OutOffStitchTime: number;
+  StitchFilled: boolean;
+  Duration: string;
+  Date: string;
+  Status: number;
+  WeldType?: string;
+  Workpiece?: string;
+  AngleOXMin?: number;
+  AngleOXMax?: number;
+  AngleOZMin?: number;
+  AngleOZMax?: number;
+  ArcLengthMin?: number;
+  ArcLengthMax?: number;
+  WeldingVelocityMin?: number;
+  WeldingVelocityMax?: number;
+  AngleOXChart?: ChartDataPoint[];
+  AngleOZChart?: ChartDataPoint[];
+  ArcLengthChart?: ChartDataPoint[];
+  WeldingVelocityChart?: ChartDataPoint[];
+}
+
+// ========== ФУНКЦИЯ ДЛЯ ГЕНЕРАЦИИ ТЕСТОВЫХ ДАННЫХ ГРАФИКОВ ==========
+const generateChartData = (baseValue: number, amplitude: number, duration: number = 200): ChartDataPoint[] => {
+  const points: ChartDataPoint[] = [];
+  for (let time = 0; time <= duration; time += 5) {
+    const variation = Math.sin(time / 20) * amplitude + Math.cos(time / 35) * (amplitude * 0.5);
+    let value = baseValue + variation;
+    
+    if (value < 0) value = 0;
+    if (baseValue <= 100 && value > 100) value = 100;
+    
+    points.push({ time, value: Number(value.toFixed(2)) });
+  }
+  return points;
+};
+
+// ========== ТЕСТОВЫЕ JSON ОБЪЕКТЫ ==========
+const weldingTasksData: Record<number, WeldingTaskData> = {
+  101: {
+    WeldingTaskId: 32,
+    AngleOX: 83.90931,
+    AngleOZ: 12.8504505,
+    ArcLength: 0.131771773,
+    ArcTearing: 64.0,
+    WeldingVelocity: 2.56597,
+    OutOffStitch: 65.0,
+    OutOffStitchTime: 83.95555,
+    StitchFilled: false,
+    Duration: "00:02:05.0706554",
+    Date: "2025-07-19T13:57:12.3724861+03:00",
+    Status: 2,
+    WeldType: "Полуавтоматическая сварка в среде защитных газов MIG (инертные газы)",
+    Workpiece: "Стыковое соединение",
+    AngleOXMin: 45,
+    AngleOXMax: 90,
+    AngleOZMin: 45,
+    AngleOZMax: 90,
+    ArcLengthMin: 0,
+    ArcLengthMax: 4,
+    WeldingVelocityMin: 0,
+    WeldingVelocityMax: 15,
+    AngleOXChart: generateChartData(83.9, 8, 200),
+    AngleOZChart: generateChartData(12.85, 6, 200),
+    ArcLengthChart: generateChartData(0.13, 0.5, 200),
+    WeldingVelocityChart: generateChartData(2.57, 1.2, 200),
+  },
+  
+  102: {
+    WeldingTaskId: 33,
+    AngleOX: 75.23456,
+    AngleOZ: 28.56789,
+    ArcLength: 2.345678,
+    ArcTearing: 45.0,
+    WeldingVelocity: 4.12345,
+    OutOffStitch: 23.0,
+    OutOffStitchTime: 45.6789,
+    StitchFilled: true,
+    Duration: "00:03:15.1234567",
+    Date: "2025-07-20T10:30:00.0000000+03:00",
+    Status: 2,
+    WeldType: "Ручная дуговая сварка (ММА)",
+    Workpiece: "Угловое соединение",
+    AngleOXMin: 30,
+    AngleOXMax: 80,
+    AngleOZMin: 30,
+    AngleOZMax: 80,
+    ArcLengthMin: 0,
+    ArcLengthMax: 5,
+    WeldingVelocityMin: 1,
+    WeldingVelocityMax: 12,
+    AngleOXChart: generateChartData(75.23, 10, 195),
+    AngleOZChart: generateChartData(28.57, 12, 195),
+    ArcLengthChart: generateChartData(2.35, 0.8, 195),
+    WeldingVelocityChart: generateChartData(4.12, 1.5, 195),
+  },
+  
+  103: {
+    WeldingTaskId: 34,
+    AngleOX: 88.12345,
+    AngleOZ: 15.67890,
+    ArcLength: 1.234567,
+    ArcTearing: 52.0,
+    WeldingVelocity: 3.45678,
+    OutOffStitch: 12.0,
+    OutOffStitchTime: 23.4567,
+    StitchFilled: true,
+    Duration: "00:01:45.9876543",
+    Date: "2025-07-18T14:20:00.0000000+03:00",
+    Status: 2,
+    WeldType: "Аргонодуговая сварка (TIG)",
+    Workpiece: "Тавровое соединение",
+    AngleOXMin: 40,
+    AngleOXMax: 85,
+    AngleOZMin: 40,
+    AngleOZMax: 85,
+    ArcLengthMin: 0.5,
+    ArcLengthMax: 3.5,
+    WeldingVelocityMin: 0.5,
+    WeldingVelocityMax: 10,
+    AngleOXChart: generateChartData(88.12, 5, 185),
+    AngleOZChart: generateChartData(15.68, 7, 185),
+    ArcLengthChart: generateChartData(1.23, 0.4, 185),
+    WeldingVelocityChart: generateChartData(3.46, 1.0, 185),
+  },
+  
+  104: {
+    WeldingTaskId: 35,
+    AngleOX: 45.67890,
+    AngleOZ: 89.12345,
+    ArcLength: 3.456789,
+    ArcTearing: 78.0,
+    WeldingVelocity: 8.76543,
+    OutOffStitch: 95.0,
+    OutOffStitchTime: 120.5678,
+    StitchFilled: false,
+    Duration: "00:05:30.5555555",
+    Date: "2025-07-21T09:15:00.0000000+03:00",
+    Status: 2,
+    WeldType: "Полуавтоматическая сварка в среде защитных газов MIG (инертные газы)",
+    Workpiece: "Стыковое соединение",
+    AngleOXMin: 45,
+    AngleOXMax: 90,
+    AngleOZMin: 45,
+    AngleOZMax: 90,
+    ArcLengthMin: 0,
+    ArcLengthMax: 4,
+    WeldingVelocityMin: 0,
+    WeldingVelocityMax: 15,
+    AngleOXChart: generateChartData(45.68, 12, 210),
+    AngleOZChart: generateChartData(89.12, 6, 210),
+    ArcLengthChart: generateChartData(3.46, 0.7, 210),
+    WeldingVelocityChart: generateChartData(8.77, 2.0, 210),
+  },
+  
+  105: {
+    WeldingTaskId: 36,
+    AngleOX: 0,
+    AngleOZ: 0,
+    ArcLength: 0,
+    ArcTearing: 0,
+    WeldingVelocity: 0,
+    OutOffStitch: 0,
+    OutOffStitchTime: 0,
+    StitchFilled: false,
+    Duration: "00:00:00",
+    Date: "2025-07-22T00:00:00.0000000+03:00",
+    Status: 0,
+    WeldType: "Не назначено",
+    Workpiece: "Не назначено",
+    AngleOXMin: 45,
+    AngleOXMax: 90,
+    AngleOZMin: 45,
+    AngleOZMax: 90,
+    ArcLengthMin: 0,
+    ArcLengthMax: 4,
+    WeldingVelocityMin: 0,
+    WeldingVelocityMax: 15,
+    AngleOXChart: [],
+    AngleOZChart: [],
+    ArcLengthChart: [],
+    WeldingVelocityChart: [],
+  },
+};
 
 // логины и пароли студентов
 const studentsData: Student[] = [
@@ -42,20 +241,21 @@ const studentsData: Student[] = [
   { id: 4, name: 'Сидоров Дмитрий Алексеевич', groupNumber: 'ПГ-01', login: 'sidorov', password: 'dmitry789' },
 ];
 
+// Данные работ с оценками от 2 до 5
 const worksData: Record<number, Work[]> = {
   1: [
     { id: 1, name: 'Кхе.', taskType: 'Тестирование', weldType: '-', workpiece: '-', date: 'Не начато', status: '-', grade: 'Прочитано', action: 'Прочитано' },
-    { id: 2, name: 'Сварка (Практика)', taskType: 'Сварка (Практика)', weldType: 'Ручная дуговая сварка плавящимся электродом', workpiece: 'Угловое соединение', date: '-', status: 'Не начато', grade: '-', action: 'Прочитано' },
+    { id: 2, name: 'Сварка (Практика)', taskType: 'Сварка (Практика)', weldType: 'Ручная дуговая сварка плавящимся электродом', workpiece: 'Угловое соединение', date: '2025-07-19', status: 'Завершено', grade: '4', action: 'Проверено', weldingTaskId: 101 },
   ],
   2: [
     { id: 3, name: 'Контрольная работа', taskType: 'Тестирование', weldType: '-', workpiece: '-', date: '2024-03-15', status: 'В процессе', grade: '-', action: 'В процессе' },
-    { id: 4, name: 'Лабораторная работа', taskType: 'Сварка (Практика)', weldType: 'Аргонодуговая сварка', workpiece: 'Стыковое соединение', date: '2024-03-20', status: 'Завершено', grade: '85', action: 'Проверено' },
+    { id: 4, name: 'Лабораторная работа', taskType: 'Сварка (Практика)', weldType: 'Аргонодуговая сварка', workpiece: 'Стыковое соединение', date: '2024-03-20', status: 'Завершено', grade: '5', action: 'Проверено', weldingTaskId: 102 },
   ],
   3: [
     { id: 5, name: 'Курсовая работа', taskType: 'Проект', weldType: '-', workpiece: '-', date: '2024-04-01', status: 'Не начато', grade: '-', action: 'Ожидает' },
   ],
   4: [
-    { id: 6, name: 'Практическое задание', taskType: 'Сварка (Практика)', weldType: 'Ручная дуговая сварка', workpiece: 'Тавровое соединение', date: '2024-03-10', status: 'Завершено', grade: '92', action: 'Проверено' },
+    { id: 6, name: 'Практическое задание', taskType: 'Сварка (Практика)', weldType: 'Ручная дуговая сварка', workpiece: 'Тавровое соединение', date: '2024-03-10', status: 'Завершено', grade: '3', action: 'Проверено', weldingTaskId: 103 },
   ],
 };
 
@@ -131,7 +331,7 @@ const StudentsTable: React.FC<{
   );
 };
 
-const WorksTable: React.FC<{ works: Work[] }> = ({ works }) => {
+const WorksTable: React.FC<{ works: Work[]; onViewWork: (work: Work) => void }> = ({ works, onViewWork }) => {
   const getStatusStyle = (status: string) => {
     const styles: Record<string, { bg: string; color: string }> = {
       'Завершено': { bg: '#e8f5e9', color: '#388e3c' },
@@ -173,14 +373,37 @@ const WorksTable: React.FC<{ works: Work[] }> = ({ works }) => {
               <td style={{ textAlign: 'center', padding: '8px', borderRight: `1px solid ${COLORS.borderGray}` }}>
                 <span style={getStatusStyle(work.status)}>{work.status}</span>
               </td>
-              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.grade}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>
+                {work.grade}
+              </td>
               <td style={{ textAlign: 'center', padding: '8px' }}>
                 <button
-                  style={{ background: 'none', border: 'none', color: COLORS.primary, cursor: 'pointer', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', transition: 'all 0.2s ease' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.backgroundLight; e.currentTarget.style.transform = 'scale(1.05)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; }}
+                  onClick={() => onViewWork(work)}
+                  disabled={!work.weldingTaskId}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: work.weldingTaskId ? COLORS.primary : COLORS.textGray,
+                    cursor: work.weldingTaskId ? 'pointer' : 'not-allowed',
+                    padding: '2px 6px',
+                    borderRadius: '4px',
+                    fontSize: '10px',
+                    fontWeight: '500',
+                    transition: 'all 0.2s ease',
+                    opacity: work.weldingTaskId ? 1 : 0.5
+                  }}
+                  onMouseEnter={(e) => {
+                    if (work.weldingTaskId) {
+                      e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
+                      e.currentTarget.style.transform = 'scale(1.05)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.transform = 'scale(1)';
+                  }}
                 >
-                  {work.action === 'Прочитано' ? '[Прочитано]' : work.action}
+                  Посмотреть
                 </button>
               </td>
             </tr>
@@ -209,8 +432,10 @@ const AdminTasks: React.FC = () => {
     return Array.from(new Set(groups));
   });
 
-  // Состояния для модального окна назначения задания
   const [isAssignModalOpen, setIsAssignModalOpen] = useState<boolean>(false);
+  const [isWeldingModalOpen, setIsWeldingModalOpen] = useState<boolean>(false);
+  const [selectedWeldingData, setSelectedWeldingData] = useState<WeldingTaskData | null>(null);
+  const [selectedWorkForModal, setSelectedWorkForModal] = useState<Work | null>(null);
 
   const handleStudentClick = (student: Student) => {
     setSelectedStudent(student);
@@ -373,6 +598,26 @@ const AdminTasks: React.FC = () => {
     setTimeout(() => {
       setIsRefreshing(false);
     }, 1000);
+  };
+
+  const handleViewWorkDetails = (work: Work) => {
+    setSelectedWorkForModal(work);
+    
+    if (!work.weldingTaskId) {
+      console.log('Для этой работы нет данных о сварке');
+      alert('Данные о параметрах сварки пока не доступны');
+      return;
+    }
+    
+    const weldingData = weldingTasksData[work.weldingTaskId];
+    
+    if (weldingData) {
+      setSelectedWeldingData(weldingData);
+      setIsWeldingModalOpen(true);
+    } else {
+      console.error('Данные сварки не найдены для задачи:', work.weldingTaskId);
+      alert('Данные о параметрах сварки не найдены');
+    }
   };
 
   return (
@@ -658,7 +903,7 @@ const AdminTasks: React.FC = () => {
         <div style={{ flex: 1, overflow: 'auto', padding: '12px' }}>
           {selectedStudent ? (
             studentWorks.length > 0 ? (
-              <WorksTable works={studentWorks} />
+              <WorksTable works={studentWorks} onViewWork={handleViewWorkDetails} />
             ) : (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: COLORS.textGray, fontSize: '12px' }}>
                 <p>Нет работ</p>
@@ -680,6 +925,18 @@ const AdminTasks: React.FC = () => {
         existingGroups={allGroups}
         onAddNewGroup={handleAddNewGroup}
         isNewStudent={isNewStudentMode}
+      />
+
+      <WeldingDetailsModal
+        isOpen={isWeldingModalOpen}
+        onClose={() => {
+          setIsWeldingModalOpen(false);
+          setSelectedWeldingData(null);
+          setSelectedWorkForModal(null);
+        }}
+        data={selectedWeldingData}
+        studentName={selectedStudent?.name}
+        workName={selectedWorkForModal?.name}
       />
 
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
