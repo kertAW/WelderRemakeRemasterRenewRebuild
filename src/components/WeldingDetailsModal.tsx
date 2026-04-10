@@ -53,6 +53,7 @@ interface WeldingDetailsModalProps {
   workName?: string;
   currentGrade?: string;
   onGradeChange?: (grade: string) => void;
+  onApprove?: (taskId: number, grade: string) => void;
 }
 
 const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
@@ -63,10 +64,19 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
   workName,
   currentGrade = '5',
   onGradeChange,
+  onApprove,
 }) => {
   const [activeTab, setActiveTab] = useState<'params' | 'charts'>('params');
   const [chartType, setChartType] = useState<'angleOX' | 'angleOZ' | 'arcLength' | 'velocity'>('angleOX');
   const [grade, setGrade] = useState<string>(currentGrade);
+  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+
+  const showNotification = (message: string, type: 'success' | 'error') => {
+    setNotification({ message, type });
+    setTimeout(() => {
+      setNotification(null);
+    }, 4000);
+  };
 
   if (!isOpen || !data) return null;
 
@@ -76,6 +86,23 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
     if (onGradeChange) {
       onGradeChange(newGrade);
     }
+  };
+
+  const handleApprove = () => {
+    if (!grade || grade.trim() === '') {
+      showNotification('Пожалуйста, укажите оценку', 'error');
+      return;
+    }
+    
+    if (onApprove) {
+      onApprove(data.WeldingTaskId, grade);
+    }
+    
+    showNotification(`Работа утверждена! Оценка: ${grade}`, 'success');
+    
+    setTimeout(() => {
+      onClose();
+    }, 1500);
   };
 
   const getStatusText = (status: number): string => {
@@ -684,7 +711,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             }}
           >
             <button
-              onClick={() => console.log('Утвердить работу', data.WeldingTaskId, 'Оценка:', grade)}
+              onClick={handleApprove}
               style={{
                 padding: '8px 24px',
                 backgroundColor: COLORS.primary,
@@ -707,11 +734,47 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
         </div>
       </div>
 
+      {/* Уведомление */}
+      {notification && (
+        <div
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            zIndex: 10000,
+            padding: '16px 24px',
+            borderRadius: '8px',
+            backgroundColor: '#fff',
+            border: `2px solid ${notification.type === 'success' ? '#4CAF50' : '#F44336'}`,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+            fontSize: '16px',
+            fontWeight: 500,
+            color: '#333',
+            maxWidth: '300px',
+            lineHeight: '1.4',
+            fontFamily: 'sans-serif',
+            animation: 'slideIn 0.3s ease',
+          }}
+        >
+          {notification.message}
+        </div>
+      )}
+
       <style>
         {`
           @keyframes modalFadeIn {
             from { opacity: 0; transform: scale(0.95); }
             to   { opacity: 1; transform: scale(1); }
+          }
+          @keyframes slideIn {
+            from {
+              transform: translateX(100%);
+              opacity: 0;
+            }
+            to {
+              transform: translateX(0);
+              opacity: 1;
+            }
           }
           .hide-scrollbar::-webkit-scrollbar { width: 0; background: transparent; }
           .hide-scrollbar { scrollbar-width: none; }
