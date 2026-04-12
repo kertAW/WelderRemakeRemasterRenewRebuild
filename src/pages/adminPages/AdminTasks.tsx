@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
 import WeldingDetailsModal from '../../components/WeldingDetailsModal';
+import CreateTestPage from '../../components/CreateTestPage';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -422,6 +423,7 @@ const AdminTasks: React.FC = () => {
   const [isMaterialsOpen, setIsMaterialsOpen] = useState<boolean>(false);
   const [isTestsOpen, setIsTestsOpen] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [currentPage, setCurrentPage] = useState<'tasks' | 'createTest'>('tasks');
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [modalStudent, setModalStudent] = useState<Student | null>(null);
@@ -436,6 +438,7 @@ const AdminTasks: React.FC = () => {
   const [isWeldingModalOpen, setIsWeldingModalOpen] = useState<boolean>(false);
   const [selectedWeldingData, setSelectedWeldingData] = useState<WeldingTaskData | null>(null);
   const [selectedWorkForModal, setSelectedWorkForModal] = useState<Work | null>(null);
+  const [currentGradeForWork, setCurrentGradeForWork] = useState<string>('');
 
   const handleStudentClick = (student: Student) => {
     setSelectedStudent(student);
@@ -588,9 +591,29 @@ const AdminTasks: React.FC = () => {
     setIsMaterialsOpen(false);
   };
 
-  const handleTestAction = (action: string) => {
-    console.log(`Действие с тестом: ${action}`);
+  // Обработчик для кнопки "Добавить тест" - переход на страницу создания теста
+  const handleAddTest = () => {
+    setCurrentPage('createTest');
     setIsTestsOpen(false);
+  };
+
+  // Обработчик возврата на главную страницу
+  const handleBackToTasks = () => {
+    setCurrentPage('tasks');
+  };
+
+  // Обработчик для кнопки "Посмотреть тест"
+  const handleViewTest = () => {
+    console.log('Посмотреть тест');
+    setIsTestsOpen(false);
+    // Здесь можно открыть страницу со списком тестов
+  };
+
+  // Обработчик для кнопки "Назначить тест"
+  const handleAssignTest = () => {
+    console.log('Назначить тест');
+    setIsTestsOpen(false);
+    // Здесь можно открыть модалку для назначения теста студентам
   };
 
   const handleRefreshHistory = () => {
@@ -600,8 +623,28 @@ const AdminTasks: React.FC = () => {
     }, 1000);
   };
 
+  const handleGradeChange = (workId: number, newGrade: string) => {
+    // Обновляем оценку в worksData
+    if (selectedStudent) {
+      const updatedWorks = studentWorks.map(work => 
+        work.id === workId ? { ...work, grade: newGrade } : work
+      );
+      setStudentWorks(updatedWorks);
+      
+      // Обновляем в глобальном объекте worksData
+      if (worksData[selectedStudent.id]) {
+        worksData[selectedStudent.id] = worksData[selectedStudent.id].map(work =>
+          work.id === workId ? { ...work, grade: newGrade } : work
+        );
+      }
+      
+      console.log(`Оценка для работы ${workId} изменена на ${newGrade}`);
+    }
+  };
+
   const handleViewWorkDetails = (work: Work) => {
     setSelectedWorkForModal(work);
+    setCurrentGradeForWork(work.grade);
     
     if (!work.weldingTaskId) {
       console.log('Для этой работы нет данных о сварке');
@@ -620,6 +663,24 @@ const AdminTasks: React.FC = () => {
     }
   };
 
+  const handleApproveWork = (taskId: number, grade: string) => {
+    console.log(`Утверждена работа ${taskId} с оценкой ${grade}`);
+    
+    // Обновляем оценку для текущей работы
+    if (selectedWorkForModal && selectedStudent) {
+      handleGradeChange(selectedWorkForModal.id, grade);
+    }
+    
+    // Здесь можно добавить отправку на сервер
+    // Например: api.approveWork(taskId, grade)
+  };
+
+  // Если мы на странице создания теста, показываем её
+  if (currentPage === 'createTest') {
+    return <CreateTestPage onBack={handleBackToTasks} />;
+  }
+
+  // Иначе показываем основную страницу с задачами
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px' }}>
       <AssignTaskModal
@@ -755,19 +816,82 @@ const AdminTasks: React.FC = () => {
               <>
                 <div onClick={() => setIsTestsOpen(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999 }} />
                 <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', backgroundColor: COLORS.white, borderRadius: '8px', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)', border: `1px solid ${COLORS.borderGray}`, minWidth: '150px', zIndex: 1000, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px' }}>
-                  <button onClick={() => handleTestAction('добавить тест')} style={{ padding: '6px 12px', backgroundColor: COLORS.white, color: COLORS.secondary, border: `1.5px solid ${COLORS.secondary}`, borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: '500', transition: 'all 0.2s ease', fontFamily: 'inherit', textAlign: 'center' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondaryLight; e.currentTarget.style.transform = 'scale(1.02)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.white; e.currentTarget.style.transform = 'scale(1)'; }}>
+                  <button 
+                    onClick={handleAddTest} 
+                    style={{ 
+                      padding: '6px 12px', 
+                      backgroundColor: COLORS.white, 
+                      color: COLORS.secondary, 
+                      border: `1.5px solid ${COLORS.secondary}`, 
+                      borderRadius: '6px', 
+                      cursor: 'pointer', 
+                      fontSize: '11px', 
+                      fontWeight: '500', 
+                      transition: 'all 0.2s ease', 
+                      fontFamily: 'inherit', 
+                      textAlign: 'center' 
+                    }}
+                    onMouseEnter={(e) => { 
+                      e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
+                      e.currentTarget.style.transform = 'scale(1.02)'; 
+                    }}
+                    onMouseLeave={(e) => { 
+                      e.currentTarget.style.backgroundColor = COLORS.white; 
+                      e.currentTarget.style.transform = 'scale(1)'; 
+                    }}
+                  >
                     Добавить тест
                   </button>
-                  <button onClick={() => handleTestAction('посмотреть тест')} style={{ padding: '6px 12px', backgroundColor: COLORS.white, color: COLORS.secondary, border: `1.5px solid ${COLORS.secondary}`, borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: '500', transition: 'all 0.2s ease', fontFamily: 'inherit', textAlign: 'center' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondaryLight; e.currentTarget.style.transform = 'scale(1.02)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.white; e.currentTarget.style.transform = 'scale(1)'; }}>
+                  <button 
+                    onClick={handleViewTest} 
+                    style={{ 
+                      padding: '6px 12px', 
+                      backgroundColor: COLORS.white, 
+                      color: COLORS.secondary, 
+                      border: `1.5px solid ${COLORS.secondary}`, 
+                      borderRadius: '6px', 
+                      cursor: 'pointer', 
+                      fontSize: '11px', 
+                      fontWeight: '500', 
+                      transition: 'all 0.2s ease', 
+                      fontFamily: 'inherit', 
+                      textAlign: 'center' 
+                    }}
+                    onMouseEnter={(e) => { 
+                      e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
+                      e.currentTarget.style.transform = 'scale(1.02)'; 
+                    }}
+                    onMouseLeave={(e) => { 
+                      e.currentTarget.style.backgroundColor = COLORS.white; 
+                      e.currentTarget.style.transform = 'scale(1)'; 
+                    }}
+                  >
                     Посмотреть тест
                   </button>
-                  <button onClick={() => handleTestAction('назначить тест')} style={{ padding: '6px 12px', backgroundColor: COLORS.white, color: COLORS.secondary, border: `1.5px solid ${COLORS.secondary}`, borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: '500', transition: 'all 0.2s ease', fontFamily: 'inherit', textAlign: 'center' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondaryLight; e.currentTarget.style.transform = 'scale(1.02)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.white; e.currentTarget.style.transform = 'scale(1)'; }}>
+                  <button 
+                    onClick={handleAssignTest} 
+                    style={{ 
+                      padding: '6px 12px', 
+                      backgroundColor: COLORS.white, 
+                      color: COLORS.secondary, 
+                      border: `1.5px solid ${COLORS.secondary}`, 
+                      borderRadius: '6px', 
+                      cursor: 'pointer', 
+                      fontSize: '11px', 
+                      fontWeight: '500', 
+                      transition: 'all 0.2s ease', 
+                      fontFamily: 'inherit', 
+                      textAlign: 'center' 
+                    }}
+                    onMouseEnter={(e) => { 
+                      e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
+                      e.currentTarget.style.transform = 'scale(1.02)'; 
+                    }}
+                    onMouseLeave={(e) => { 
+                      e.currentTarget.style.backgroundColor = COLORS.white; 
+                      e.currentTarget.style.transform = 'scale(1)'; 
+                    }}
+                  >
                     Назначить тест
                   </button>
                 </div>
@@ -937,6 +1061,16 @@ const AdminTasks: React.FC = () => {
         data={selectedWeldingData}
         studentName={selectedStudent?.name}
         workName={selectedWorkForModal?.name}
+        currentGrade={currentGradeForWork}
+        onGradeChange={(newGrade) => {
+          if (selectedWorkForModal && selectedStudent) {
+            handleGradeChange(selectedWorkForModal.id, newGrade);
+            setCurrentGradeForWork(newGrade);
+          }
+        }}
+        onApprove={(taskId, grade) => {
+          handleApproveWork(taskId, grade);
+        }}
       />
 
       <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
