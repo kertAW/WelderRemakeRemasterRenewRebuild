@@ -313,22 +313,12 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
                           {question.text}
                         </div>
                       </div>
-                      <svg
-                        width="20"
-                        height="20"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke={COLORS.textGray}
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        style={{
-                          transform: expandedQuestionId === question.id ? 'rotate(180deg)' : 'rotate(0deg)',
-                          transition: 'transform 0.2s ease',
-                        }}
-                      >
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                      </svg>
+                      
+<span style={{ fontSize: '12px', color: COLORS.textGray }}>
+    Посмотреть ответы
+</span>
+
+
                     </div>
 
                     {expandedQuestionId === question.id && (
