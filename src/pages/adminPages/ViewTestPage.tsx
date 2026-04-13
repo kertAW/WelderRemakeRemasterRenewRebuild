@@ -38,6 +38,11 @@ interface ViewTestPageProps {
 
 const STORAGE_KEY = 'welding_tests';
 
+const normalizeQuestion = (question: Question): Question => {
+  const normalized = { ...question };
+  return normalized;
+};
+
 const loadTestsFromStorage = (): Test[] => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -46,6 +51,7 @@ const loadTestsFromStorage = (): Test[] => {
       return parsed.map((test: any) => ({
         ...test,
         createdAt: new Date(test.createdAt),
+        questions: test.questions.map((q: any) => normalizeQuestion(q))
       }));
     }
   } catch (error) {
@@ -112,7 +118,7 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
   const handleBackToList = () => {
     setSelectedTest(null);
     setExpandedQuestionId(null);
-    loadTests(); 
+    loadTests();
   };
 
   const toggleQuestionExpand = (questionId: string) => {
@@ -121,11 +127,13 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
 
   const isAnswerCorrect = (question: Question, option: string): boolean => {
     const correctAnswer = question.correctAnswer;
+    
     if (!correctAnswer) return false;
     
     if (Array.isArray(correctAnswer)) {
       return correctAnswer.includes(option);
     }
+    
     return correctAnswer === option;
   };
 
@@ -143,7 +151,6 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
     
     const updatedTests = tests.filter(t => t.id !== test.id);
     setTests(updatedTests);
-    
     saveTestsToStorage(updatedTests);
     
     if (window.__tempTests) {
@@ -152,7 +159,6 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
     
     showNotification(`Тест "${test.title}" успешно удален`, 'success');
     
-    // Если удаляем выбранный тест, закрываем его просмотр
     if (selectedTest?.id === test.id) {
       setSelectedTest(null);
     }
@@ -214,7 +220,7 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
                 e.currentTarget.style.color = COLORS.primary;
               }}
             >
-              ← 
+              ← Назад к списку
             </button>
             <div style={{ flex: 1, textAlign: 'center' }}>
               <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#333', margin: 0 }}>
@@ -252,169 +258,172 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
               maxWidth: '900px',
               margin: '0 auto',
             }}>
-              {selectedTest.questions.map((question, index) => (
-                <div
-                  key={question.id}
-                  style={{
-                    backgroundColor: COLORS.white,
-                    borderRadius: '12px',
-                    border: `1px solid ${expandedQuestionId === question.id ? COLORS.primary : COLORS.borderGray}`,
-                    overflow: 'hidden',
-                    transition: 'all 0.2s ease',
-                  }}
-                >
-                  {/* Заголовок вопроса */}
+              {selectedTest.questions.map((question, index) => {
+               
+                return (
                   <div
-                    onClick={() => toggleQuestionExpand(question.id)}
+                    key={question.id}
                     style={{
-                      padding: '16px 20px',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '12px',
-                      backgroundColor: expandedQuestionId === question.id ? COLORS.backgroundLight : COLORS.white,
-                      transition: 'background-color 0.2s ease',
-                    }}
-                    onMouseEnter={(e) => {
-                      if (expandedQuestionId !== question.id) {
-                        e.currentTarget.style.backgroundColor = '#fafafa';
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (expandedQuestionId !== question.id) {
-                        e.currentTarget.style.backgroundColor = COLORS.white;
-                      }
+                      backgroundColor: COLORS.white,
+                      borderRadius: '12px',
+                      border: `1px solid ${expandedQuestionId === question.id ? COLORS.primary : COLORS.borderGray}`,
+                      overflow: 'hidden',
+                      transition: 'all 0.2s ease',
                     }}
                   >
-                    <div style={{
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '50%',
-                      backgroundColor: COLORS.secondaryLight,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: COLORS.secondary,
-                      fontWeight: '600',
-                      fontSize: '14px',
-                      flexShrink: 0,
-                    }}>
-                      {index + 1}
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '15px', fontWeight: '500', color: '#333', marginBottom: '4px' }}>
-                        {question.text}
-                      </div>
-                     
-                    </div>
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke={COLORS.textGray}
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
+                    <div
+                      onClick={() => toggleQuestionExpand(question.id)}
                       style={{
-                        transform: expandedQuestionId === question.id ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease',
+                        padding: '16px 20px',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '12px',
+                        backgroundColor: expandedQuestionId === question.id ? COLORS.backgroundLight : COLORS.white,
+                        transition: 'background-color 0.2s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (expandedQuestionId !== question.id) {
+                          e.currentTarget.style.backgroundColor = '#fafafa';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (expandedQuestionId !== question.id) {
+                          e.currentTarget.style.backgroundColor = COLORS.white;
+                        }
                       }}
                     >
-                      <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                  </div>
-
-                  {expandedQuestionId === question.id && (
-                    <div style={{
-                      padding: '20px',
-                      borderTop: `1px solid ${COLORS.borderGray}`,
-                      backgroundColor: '#fafafa',
-                    }}>
-                      {question.type === 'text' ? (
-                        <div>
-                          <div style={{
-                            fontSize: '13px',
-                            fontWeight: '500',
-                            color: '#333',
-                            marginBottom: '8px',
-                          }}>
-                            Правильный ответ:
-                          </div>
-                          <div style={{
-                            padding: '12px 16px',
-                            borderRadius: '8px',
-                            border: `1px solid ${COLORS.correct}`,
-                            backgroundColor: COLORS.correctBg,
-                            fontSize: '14px',
-                            lineHeight: '1.5',
-                            color: '#333',
-                          }}>
-                            {typeof question.correctAnswer === 'string' 
-                              ? question.correctAnswer 
-                              : 'Ответ не указан'}
-                          </div>
+                      <div style={{
+                        width: '32px',
+                        height: '32px',
+                        borderRadius: '50%',
+                        backgroundColor: COLORS.secondaryLight,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: COLORS.secondary,
+                        fontWeight: '600',
+                        fontSize: '14px',
+                        flexShrink: 0,
+                      }}>
+                        {index + 1}
+                      </div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: '15px', fontWeight: '500', color: '#333', marginBottom: '4px' }}>
+                          {question.text}
                         </div>
-                      ) : (
-                        <>
-                          <div style={{
-                            fontSize: '13px',
-                            fontWeight: '500',
-                            color: '#333',
-                            marginBottom: '12px',
-                          }}>
-                            Варианты ответов:
-                          </div>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            {question.options?.map((option, optIndex) => {
-                              const isCorrect = isAnswerCorrect(question, option);
-                              return (
-                                <div
-                                  key={optIndex}
-                                  style={{
-                                    padding: '12px 16px',
-                                    borderRadius: '8px',
-                                    border: `1px solid ${isCorrect ? COLORS.correct : COLORS.borderGray}`,
-                                    backgroundColor: isCorrect ? COLORS.correctBg : COLORS.white,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '12px',
-                                  }}
-                                >
-                                  <div style={{
-                                    width: '20px',
-                                    height: '20px',
-                                    borderRadius: question.type === 'single' ? '50%' : '4px',
-                                    border: `2px solid ${isCorrect ? COLORS.correct : COLORS.borderGray}`,
-                                    backgroundColor: isCorrect ? COLORS.correct : 'transparent',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    flexShrink: 0,
-                                  }}>
-                                    {isCorrect && (
-                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
-                                        <polyline points="20 6 9 17 4 12"></polyline>
-                                      </svg>
-                                    )}
-                                  </div>
-                                  <span style={{
-                                    fontSize: '14px',
-                                    color: isCorrect ? COLORS.correct : '#333',
-                                    fontWeight: isCorrect ? '500' : 'normal',
-                                  }}>
-                                    {option}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </>
-                      )}
+                      </div>
+                      <svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke={COLORS.textGray}
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        style={{
+                          transform: expandedQuestionId === question.id ? 'rotate(180deg)' : 'rotate(0deg)',
+                          transition: 'transform 0.2s ease',
+                        }}
+                      >
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {expandedQuestionId === question.id && (
+                      <div style={{
+                        padding: '20px',
+                        borderTop: `1px solid ${COLORS.borderGray}`,
+                        backgroundColor: '#fafafa',
+                      }}>
+                        {question.type === 'text' ? (
+                          <div>
+                            <div style={{
+                              fontSize: '13px',
+                              fontWeight: '500',
+                              color: '#333',
+                              marginBottom: '8px',
+                            }}>
+                              Правильный ответ:
+                            </div>
+                            <div style={{
+                              padding: '12px 16px',
+                              borderRadius: '8px',
+                              border: `1px solid ${COLORS.correct}`,
+                              backgroundColor: COLORS.correctBg,
+                              fontSize: '14px',
+                              lineHeight: '1.5',
+                              color: '#333',
+                            }}>
+                              {typeof question.correctAnswer === 'string' 
+                                ? question.correctAnswer 
+                                : Array.isArray(question.correctAnswer)
+                                  ? question.correctAnswer.join(', ')
+                                  : 'Ответ не указан'}
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div style={{
+                              fontSize: '13px',
+                              fontWeight: '500',
+                              color: '#333',
+                              marginBottom: '12px',
+                            }}>
+                              Варианты ответов:
+                            </div>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                              {question.options?.map((option, optIndex) => {
+                                const isCorrect = isAnswerCorrect(question, option);
+                                return (
+                                  <div
+                                    key={optIndex}
+                                    style={{
+                                      padding: '12px 16px',
+                                      borderRadius: '8px',
+                                      border: `1px solid ${isCorrect ? COLORS.correct : COLORS.borderGray}`,
+                                      backgroundColor: isCorrect ? COLORS.correctBg : COLORS.white,
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '12px',
+                                    }}
+                                  >
+                                    <div style={{
+                                      width: '20px',
+                                      height: '20px',
+                                      borderRadius: question.type === 'single' ? '50%' : '4px',
+                                      border: `2px solid ${isCorrect ? COLORS.correct : COLORS.borderGray}`,
+                                      backgroundColor: isCorrect ? COLORS.correct : 'transparent',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      flexShrink: 0,
+                                    }}>
+                                      {isCorrect && (
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3">
+                                          <polyline points="20 6 9 17 4 12"></polyline>
+                                        </svg>
+                                      )}
+                                    </div>
+                                    <span style={{
+                                      fontSize: '14px',
+                                      color: isCorrect ? COLORS.correct : '#333',
+                                      fontWeight: isCorrect ? '500' : 'normal',
+                                    }}>
+                                      {option}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -529,6 +538,7 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
           )}
         </div>
 
+        {/* Список тестов */}
         <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
           {filteredTests.length === 0 ? (
             <div style={{
