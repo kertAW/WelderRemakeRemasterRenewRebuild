@@ -25,8 +25,46 @@ interface Question {
   points: number;
 }
 
+interface Test {
+  id: string;
+  title: string;
+  questions: Question[];
+  createdAt: Date;
+  description?: string;
+}
+
 interface CreateTestPageProps {
   onBack: () => void;
+}
+
+const STORAGE_KEY = 'welding_tests';
+
+const saveTestToStorage = (test: Test) => {
+  try {
+    const savedTests = localStorage.getItem(STORAGE_KEY);
+    const tests: Test[] = savedTests ? JSON.parse(savedTests) : [];
+    
+    const existingTests = tests.map((t: any) => ({
+      ...t,
+      createdAt: new Date(t.createdAt)
+    }));
+    
+    existingTests.push(test);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(existingTests));
+    
+    if (!window.__tempTests) window.__tempTests = [];
+    window.__tempTests.push(test);
+    
+    console.log('Тест сохранен в localStorage:', test.title);
+  } catch (error) {
+    console.error('Ошибка сохранения теста:', error);
+  }
+};
+
+declare global {
+  interface Window {
+    __tempTests?: Test[];
+  }
 }
 
 const normalizeQuestion = (rawQuestion: any): Question => {
@@ -133,13 +171,15 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       return;
     }
 
-    const newTest = {
+    const newTest: Test = {
       id: Date.now().toString(),
       title: testTitle,
       questions: questions.map(q => normalizeQuestion(q)),
       createdAt: new Date(),
     };
 
+    saveTestToStorage(newTest);
+    
     console.log('Сохранён тест:', newTest);
     showNotification(`Тест "${testTitle}" успешно создан! Вопросов: ${questions.length}`, 'success');
     
@@ -638,7 +678,6 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
         )}
       </div>
 
-      {/* Правая панель - Создание теста */}
       <div style={{ 
         flex: 1, 
         backgroundColor: COLORS.white, 

@@ -1,8 +1,11 @@
+// C:\Users\Настя\OneDrive\Рабочий стол\tauri-app\welderUIremake\src\pages\adminPages\AdminTasks.tsx
+
 import React, { useState } from 'react';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
 import WeldingDetailsModal from '../../components/WeldingDetailsModal';
 import CreateTestPage from '../../components/CreateTestPage';
+import ViewTestPage from './ViewTestPage';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -423,7 +426,7 @@ const AdminTasks: React.FC = () => {
   const [isMaterialsOpen, setIsMaterialsOpen] = useState<boolean>(false);
   const [isTestsOpen, setIsTestsOpen] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState<'tasks' | 'createTest'>('tasks');
+  const [currentPage, setCurrentPage] = useState<'tasks' | 'createTest' | 'viewTests'>('tasks');
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [modalStudent, setModalStudent] = useState<Student | null>(null);
@@ -591,29 +594,23 @@ const AdminTasks: React.FC = () => {
     setIsMaterialsOpen(false);
   };
 
-  // Обработчик для кнопки "Добавить тест" - переход на страницу создания теста
   const handleAddTest = () => {
     setCurrentPage('createTest');
     setIsTestsOpen(false);
   };
 
-  // Обработчик возврата на главную страницу
   const handleBackToTasks = () => {
     setCurrentPage('tasks');
   };
 
-  // Обработчик для кнопки "Посмотреть тест"
   const handleViewTest = () => {
-    console.log('Посмотреть тест');
+    setCurrentPage('viewTests');
     setIsTestsOpen(false);
-    // Здесь можно открыть страницу со списком тестов
   };
 
-  // Обработчик для кнопки "Назначить тест"
   const handleAssignTest = () => {
     console.log('Назначить тест');
     setIsTestsOpen(false);
-    // Здесь можно открыть модалку для назначения теста студентам
   };
 
   const handleRefreshHistory = () => {
@@ -624,14 +621,12 @@ const AdminTasks: React.FC = () => {
   };
 
   const handleGradeChange = (workId: number, newGrade: string) => {
-    // Обновляем оценку в worksData
     if (selectedStudent) {
       const updatedWorks = studentWorks.map(work => 
         work.id === workId ? { ...work, grade: newGrade } : work
       );
       setStudentWorks(updatedWorks);
       
-      // Обновляем в глобальном объекте worksData
       if (worksData[selectedStudent.id]) {
         worksData[selectedStudent.id] = worksData[selectedStudent.id].map(work =>
           work.id === workId ? { ...work, grade: newGrade } : work
@@ -665,22 +660,19 @@ const AdminTasks: React.FC = () => {
 
   const handleApproveWork = (taskId: number, grade: string) => {
     console.log(`Утверждена работа ${taskId} с оценкой ${grade}`);
-    
-    // Обновляем оценку для текущей работы
     if (selectedWorkForModal && selectedStudent) {
       handleGradeChange(selectedWorkForModal.id, grade);
     }
-    
-    // Здесь можно добавить отправку на сервер
-    // Например: api.approveWork(taskId, grade)
   };
 
-  // Если мы на странице создания теста, показываем её
   if (currentPage === 'createTest') {
     return <CreateTestPage onBack={handleBackToTasks} />;
   }
 
-  // Иначе показываем основную страницу с задачами
+  if (currentPage === 'viewTests') {
+    return <ViewTestPage onBack={handleBackToTasks} />;
+  }
+
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px' }}>
       <AssignTaskModal
