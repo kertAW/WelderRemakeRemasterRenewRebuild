@@ -477,7 +477,7 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
             ← Назад
           </button>
           <h2 style={{ fontSize: '20px', fontWeight: '600', color: '#333', margin: 0, flex: 1, textAlign: 'center' }}>
-            Библиотека тестов
+            Список тестов
           </h2>
           <div style={{ width: '80px' }} />
         </div>
