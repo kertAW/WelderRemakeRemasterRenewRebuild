@@ -65,17 +65,14 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
   const [studentSearchQuery, setStudentSearchQuery] = useState<string>('');
   const [testSearchQuery, setTestSearchQuery] = useState<string>('');
 
-  // Функция для получения студентов по группе
   const getStudentsByGroup = (groupName: string): Student[] => {
     return students.filter(s => s.groupNumber === groupName);
   };
 
-  // Функция для получения группы студента
   const getStudentGroup = (student: Student): Group | undefined => {
     return groups.find(g => g.name === student.groupNumber);
   };
 
-  // Обработчик выбора группы
   const handleGroupToggle = (groupId: string) => {
     const group = groups.find(g => g.id === groupId);
     if (!group) return;
@@ -87,7 +84,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
       const newSet = new Set(prev);
       
       if (newSet.has(groupId)) {
-        // Если группа уже выбрана - снимаем выделение с группы и всех её студентов
         newSet.delete(groupId);
         setSelectedStudentIds(prevStudents => {
           const newStudents = new Set(prevStudents);
@@ -95,7 +91,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
           return newStudents;
         });
       } else {
-        // Если группа не выбрана - выбираем группу и всех её студентов
         newSet.add(groupId);
         setSelectedStudentIds(prevStudents => {
           const newStudents = new Set(prevStudents);
@@ -107,7 +102,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
     });
   };
 
-  // Обработчик выбора студента
   const handleStudentToggle = (studentId: number) => {
     const student = students.find(s => s.id === studentId);
     if (!student) return;
@@ -118,16 +112,12 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
       const newSet = new Set(prev);
       
       if (newSet.has(studentId)) {
-        // Убираем студента
         newSet.delete(studentId);
         
-        // Проверяем, остались ли ещё студенты из этой группы
         if (studentGroup) {
           const studentsInGroup = getStudentsByGroup(studentGroup.name);
           const anyStudentInGroupSelected = studentsInGroup.some(s => newSet.has(s.id));
-          
-          // Если в группе не осталось выбранных студентов - убираем группу
-          if (!anyStudentInGroupSelected) {
+                    if (!anyStudentInGroupSelected) {
             setSelectedGroupIds(prevGroups => {
               const newGroups = new Set(prevGroups);
               newGroups.delete(studentGroup.id);
@@ -136,10 +126,8 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
           }
         }
       } else {
-        // Добавляем студента
         newSet.add(studentId);
         
-        // Автоматически выбираем группу студента
         if (studentGroup && !selectedGroupIds.has(studentGroup.id)) {
           setSelectedGroupIds(prev => new Set([...prev, studentGroup.id]));
         }
@@ -149,18 +137,14 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
     });
   };
 
-  // Выбор всех студентов
   const handleSelectAllStudents = () => {
     if (filteredStudents.length === selectedStudentIds.size && selectedStudentIds.size > 0) {
-      // Снять всех
       setSelectedStudentIds(new Set());
       setSelectedGroupIds(new Set());
     } else {
-      // Выбрать всех
       const allStudentIds = new Set(filteredStudents.map(s => s.id));
       setSelectedStudentIds(allStudentIds);
       
-      // Выбрать все группы, в которых есть студенты
       const groupsWithStudents = new Set(
         filteredStudents.map(s => {
           const group = getStudentGroup(s);
@@ -171,18 +155,14 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
     }
   };
 
-  // Выбор всех групп (и их студентов)
   const handleSelectAllGroups = () => {
     if (filteredGroups.length === selectedGroupIds.size && selectedGroupIds.size > 0) {
-      // Снять все группы
       setSelectedGroupIds(new Set());
       setSelectedStudentIds(new Set());
     } else {
-      // Выбрать все группы
       const allGroupIds = new Set(filteredGroups.map(g => g.id));
       setSelectedGroupIds(allGroupIds);
       
-      // Выбрать всех студентов из выбранных групп
       const allStudentIds = new Set<number>();
       filteredGroups.forEach(group => {
         const studentsInGroup = getStudentsByGroup(group.name);
@@ -211,7 +191,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
       students: selectedStudentsList
     });
 
-    // Сброс формы
     setSelectedTestId('');
     setSelectedGroupIds(new Set());
     setSelectedStudentIds(new Set());
@@ -245,7 +224,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
     student.groupNumber.toLowerCase().includes(studentSearchQuery.toLowerCase())
   );
 
-  // Подсчет выбранных студентов в группе для отображения
   const getSelectedCountInGroup = (groupName: string): number => {
     const studentsInGroup = getStudentsByGroup(groupName);
     return studentsInGroup.filter(s => selectedStudentIds.has(s.id)).length;
