@@ -604,7 +604,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
             </div>
           </div>
 
-          {/* Студенты */}
           <div style={{ marginBottom: '20px' }}>
             <div style={{
               display: 'flex',
