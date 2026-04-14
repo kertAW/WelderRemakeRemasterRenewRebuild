@@ -56,8 +56,12 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
         
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-          showGlobalNotification(`Выбран файл: ${file.name}`, 'success');
-          console.log(`Файл ${i + 1}: ${file.name}`);
+          
+          const fullPath = (file as any).path || file.webkitRelativePath || file.name;
+          
+          // Используем глобальное уведомление
+          showGlobalNotification(`Выбран файл: ${fullPath}`, 'success');
+          console.log(`Файл ${i + 1}: ${fullPath}`);
           
           const videoUrl = URL.createObjectURL(file);
           
@@ -75,8 +79,6 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
             setSelectedDocument(newVideo);
           }
         }
-        
-        showGlobalNotification(`Добавлено ${files.length} видео файлов`, 'success');
       }
     };
     

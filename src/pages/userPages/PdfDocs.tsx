@@ -58,8 +58,11 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
         
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-
-          showGlobalNotification(`Выбран файл: ${file.name}`, 'success');
+          
+          const fullPath = (file as any).path || file.webkitRelativePath || file.name;
+          
+          showGlobalNotification(`Выбран файл: ${fullPath}`, 'success');
+          console.log(`Файл ${i + 1}: ${fullPath}`);
           
           const fileUrl = URL.createObjectURL(file);
           
@@ -77,8 +80,6 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
             setSelectedDocument(newDoc);
           }
         }
-        
-        showGlobalNotification(`Добавлено ${files.length} PDF документов`, 'success');
       }
     };
     
@@ -301,7 +302,6 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
           )}
         </div>
 
-        {/* Область просмотра PDF */}
         <div style={{
           flex: 1,
           display: 'flex',
