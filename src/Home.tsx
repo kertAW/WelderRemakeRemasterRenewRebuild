@@ -27,7 +27,7 @@ export default function Home() {
       'test': { password: 'test', role: 'user', name: 'Обычный пользователь' },
     };
 
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve => setTimeout(resolve, 500));
 
     const user = testCredentials[login];
     if (user && user.password === password) {
