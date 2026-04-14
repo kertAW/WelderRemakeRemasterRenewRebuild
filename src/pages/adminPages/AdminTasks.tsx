@@ -7,6 +7,9 @@ import AssignTestModal, { AssignTestData } from '../../components/AssignTestModa
 import WeldingDetailsModal from '../../components/WeldingDetailsModal';
 import CreateTestPage from '../../components/CreateTestPage';
 import ViewTestPage from './ViewTestPage';
+import Docs from '../userPages/Docs';
+import PdfDocs from '../userPages/PdfDocs';
+import PlayDocs from '../userPages/PlayDocs';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -84,7 +87,6 @@ interface WeldingTaskData {
   WeldingVelocityChart?: ChartDataPoint[];
 }
 
-// ========== ФУНКЦИЯ ДЛЯ ГЕНЕРАЦИИ ТЕСТОВЫХ ДАННЫХ ГРАФИКОВ ==========
 const generateChartData = (baseValue: number, amplitude: number, duration: number = 200): ChartDataPoint[] => {
   const points: ChartDataPoint[] = [];
   for (let time = 0; time <= duration; time += 5) {
@@ -99,7 +101,6 @@ const generateChartData = (baseValue: number, amplitude: number, duration: numbe
   return points;
 };
 
-// ========== ТЕСТОВЫЕ JSON ОБЪЕКТЫ ==========
 const weldingTasksData: Record<number, WeldingTaskData> = {
   101: {
     WeldingTaskId: 32,
@@ -247,7 +248,6 @@ const weldingTasksData: Record<number, WeldingTaskData> = {
   },
 };
 
-// логины и пароли студентов
 const studentsData: Student[] = [
   { id: 1, name: 'Тестов Тест Тестович', groupNumber: 'ehehe', login: 'testov', password: 'test123' },
   { id: 2, name: 'Иванов Иван Иванович', groupNumber: 'ПГ-01', login: 'ivanov', password: 'ivan123' },
@@ -255,7 +255,6 @@ const studentsData: Student[] = [
   { id: 4, name: 'Сидоров Дмитрий Алексеевич', groupNumber: 'ПГ-01', login: 'sidorov', password: 'dmitry789' },
 ];
 
-// Данные работ с оценками от 2 до 5
 const worksData: Record<number, Work[]> = {
   1: [
     { id: 1, name: 'Кхе.', taskType: 'Тестирование', weldType: '-', workpiece: '-', date: 'Не начато', status: '-', grade: 'Прочитано', action: 'Прочитано' },
@@ -273,7 +272,6 @@ const worksData: Record<number, Work[]> = {
   ],
 };
 
-// Функция загрузки тестов из localStorage
 const loadTestsFromStorage = (): Test[] => {
   try {
     const saved = localStorage.getItem('welding_tests');
@@ -453,7 +451,7 @@ const AdminTasks: React.FC = () => {
   const [isMaterialsOpen, setIsMaterialsOpen] = useState<boolean>(false);
   const [isTestsOpen, setIsTestsOpen] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [currentPage, setCurrentPage] = useState<'tasks' | 'createTest' | 'viewTests'>('tasks');
+  const [currentPage, setCurrentPage] = useState<'tasks' | 'createTest' | 'viewTests' | 'docs' | 'pdfDocs' | 'videoDocs'>('tasks');
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
@@ -480,7 +478,6 @@ const AdminTasks: React.FC = () => {
     }, 4000);
   };
 
-  // Загрузка тестов при монтировании
   useEffect(() => {
     const tests = loadTestsFromStorage();
     setTestsList(tests);
@@ -637,6 +634,14 @@ const AdminTasks: React.FC = () => {
   const handleMaterialSelect = (materialType: string) => {
     console.log(`Выбран материал: ${materialType}`);
     setIsMaterialsOpen(false);
+    
+    if (materialType === 'Теоретические материалы') {
+      setCurrentPage('pdfDocs');
+    } else if (materialType === 'Видео материалы') {
+      setCurrentPage('videoDocs');
+    } else if (materialType === 'Изображения') {
+      setCurrentPage('docs');
+    }
   };
 
   const handleAddTest = () => {
@@ -646,9 +651,20 @@ const AdminTasks: React.FC = () => {
 
   const handleBackToTasks = () => {
     setCurrentPage('tasks');
-    // Обновляем список тестов после возврата из создания теста
     const updatedTests = loadTestsFromStorage();
     setTestsList(updatedTests);
+  };
+
+  const handleBackFromDocs = () => {
+    setCurrentPage('tasks');
+  };
+
+  const handleBackFromPdfDocs = () => {
+    setCurrentPage('tasks');
+  };
+
+  const handleBackFromVideoDocs = () => {
+    setCurrentPage('tasks');
   };
 
   const handleViewTest = () => {
@@ -738,6 +754,18 @@ const AdminTasks: React.FC = () => {
   if (currentPage === 'viewTests') {
     return <ViewTestPage onBack={handleBackToTasks} />;
   }
+
+  if (currentPage === 'docs') {
+    return <Docs onBack={handleBackFromDocs} />;
+  }
+
+  if (currentPage === 'pdfDocs') {
+    return <PdfDocs onBack={handleBackFromPdfDocs} isAdmin={true} />;
+  }
+
+ if (currentPage === 'videoDocs') {
+  return <PlayDocs onBack={handleBackFromVideoDocs} isAdmin={true} />;
+}
 
   return (
     <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px' }}>

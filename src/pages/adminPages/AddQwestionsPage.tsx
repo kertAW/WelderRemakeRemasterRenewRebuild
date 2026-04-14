@@ -162,7 +162,6 @@ const AddQuestionsPage: React.FC<AddQuestionsPageProps> = ({ onBack, onSave }) =
       }
     }
     
-    // Создается объект с вопросами
     const questionsObject = {
       id: Date.now().toString(),
       title: 'Новый тест',

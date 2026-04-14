@@ -302,7 +302,6 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       overflow: 'hidden',
       boxSizing: 'border-box'
     }}>
-      {/* Левая панель - Доступные вопросы */}
       <div style={{ 
         width: '500px', 
         minWidth: '500px', 

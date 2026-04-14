@@ -1,7 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-
+import { showGlobalNotification } from '../../App';
 
 export interface PDFDocument {
   id: number;
@@ -23,13 +22,16 @@ const COLORS = {
   white: '#ffffff',
   sidebarBg: '#f8f9ff',
   documentHover: '#f0eef9',
+  danger: '#dc3545',
+  success: '#28a745',
 } as const;
 
 interface DocsPdfProps {
   onBack?: () => void;
+  isAdmin?: boolean;
 }
 
-const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
+const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
   const navigate = useNavigate();
   const [documents, setDocuments] = useState<PDFDocument[]>([]);
   const [selectedDocument, setSelectedDocument] = useState<PDFDocument | null>(null);
@@ -41,6 +43,47 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
     } else {
       navigate(-1);
     }
+  };
+
+  const handleAddDocument = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf';
+    input.multiple = true;
+    
+    input.onchange = (event) => {
+      const files = (event.target as HTMLInputElement).files;
+      if (files && files.length > 0) {
+        console.log('Выбраны PDF файлы:', files);
+        
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          
+          const fullPath = (file as any).path || file.webkitRelativePath || file.name;
+          
+          showGlobalNotification(`Выбран файл: ${fullPath}`, 'success');
+          console.log(`Файл ${i + 1}: ${fullPath}`);
+          
+          const fileUrl = URL.createObjectURL(file);
+          
+          const newDoc: PDFDocument = {
+            id: documents.length + i + 1,
+            title: file.name.replace(/\.pdf$/i, ''),
+            pdfPath: fileUrl,
+            type: 'PDF Документ',
+            date: new Date().toLocaleDateString('ru-RU'),
+            fileName: file.name
+          };
+          
+          setDocuments(prev => [...prev, newDoc]);
+          if (i === 0 && documents.length === 0) {
+            setSelectedDocument(newDoc);
+          }
+        }
+      }
+    };
+    
+    input.click();
   };
 
   useEffect(() => {
@@ -114,46 +157,6 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
     );
   }
 
-  if (documents.length === 0) {
-    return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        height: '100vh',
-        fontFamily: 'sans-serif',
-        flexDirection: 'column'
-      }}>
-        <div style={{ 
-          textAlign: 'center',
-          padding: '40px',
-          backgroundColor: COLORS.backgroundLight,
-          borderRadius: '12px',
-          color: COLORS.textGray
-        }}>
-          <p>Нет PDF документов</p>
-          <p style={{ fontSize: '12px', marginTop: '8px' }}>
-            Положите PDF файлы в папку: <strong>src/assets/theoryPdf</strong>
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            style={{
-              marginTop: '20px',
-              padding: '10px 20px',
-              backgroundColor: COLORS.primary,
-              color: 'white',
-              border: 'none',
-              borderRadius: '8px',
-              cursor: 'pointer'
-            }}
-          >
-            Обновить
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div style={{ 
       display: 'flex', 
@@ -190,12 +193,16 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
               fontSize: '20px',
               cursor: 'pointer',
               color: COLORS.textGray,
-              padding: '5px',
+              padding: '5px 10px',
               borderRadius: '5px',
-              transition: 'background-color 0.2s'
+              transition: 'all 0.2s'
             }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.documentHover}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = COLORS.documentHover;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+            }}
           >
             ←
           </button>
@@ -217,7 +224,7 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
                 borderRadius: '10px',
                 backgroundColor: selectedDocument?.id === doc.id ? COLORS.backgroundLight : 'transparent',
                 cursor: 'pointer',
-                transition: 'background-color 0.2s',
+                transition: 'all 0.2s',
                 borderLeft: selectedDocument?.id === doc.id ? `3px solid ${COLORS.primary}` : '3px solid transparent'
               }}
               onMouseEnter={(e) => {
@@ -234,7 +241,9 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
               <div style={{ fontWeight: '500', marginBottom: '5px', color: COLORS.primary }}>
                 {doc.title}
               </div>
-              
+              <div style={{ fontSize: '11px', color: COLORS.textGray }}>
+                {doc.type} • {doc.date}
+              </div>
             </div>
           ))}
         </div>
@@ -244,55 +253,108 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack }) => {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        padding: '20px',
         backgroundColor: COLORS.white,
-        overflow: 'auto'
+        overflow: 'hidden'
       }}>
-        {selectedDocument ? (
-          <div style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            textAlign: 'center'
-          }}>
+        <div style={{
+          padding: '12px 20px',
+          borderBottom: `1px solid ${COLORS.borderGray}`,
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          backgroundColor: COLORS.white,
+          flexShrink: 0
+        }}>
+          {isAdmin && (
+            <button
+              onClick={handleAddDocument}
+              style={{
+                padding: '6px 14px',
+                backgroundColor: COLORS.white,
+                color: COLORS.primary,
+                border: `1.5px solid ${COLORS.primary}`,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: '500',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                fontFamily: 'inherit'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
+                e.currentTarget.style.transform = 'translateY(-1px)';
+                e.currentTarget.style.boxShadow = '0 2px 8px rgba(123, 97, 255, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = COLORS.white;
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = 'none';
+              }}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+              </svg>
+              Добавить PDF
+            </button>
+          )}
+        </div>
+
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'auto',
+          padding: '20px',
+          backgroundColor: '#f0f0f0'
+        }}>
+          {selectedDocument ? (
             <div style={{
               width: '100%',
-              flex: 1,
+              height: '100%',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'auto',
-              minHeight: 0,
-              backgroundColor: '#f0f0f0',
-              borderRadius: '12px'
+              textAlign: 'center'
             }}>
-              <iframe
-                src={selectedDocument.pdfPath}
-                title={selectedDocument.title}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  border: 'none',
-                  borderRadius: '12px'
-                }}
-              />
+              <div style={{
+                width: '100%',
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'auto',
+                minHeight: 0,
+                backgroundColor: '#f0f0f0',
+                borderRadius: '12px'
+              }}>
+                <iframe
+                  src={selectedDocument.pdfPath}
+                  title={selectedDocument.title}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    border: 'none',
+                    borderRadius: '12px'
+                  }}
+                />
+              </div>
             </div>
-          </div>
-        ) : (
-          <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100%',
-            color: COLORS.textGray
-          }}>
-            <p>Выберите PDF документ из списка слева</p>
-          </div>
-        )}
+          ) : (
+            <div style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: '100%',
+              color: COLORS.textGray
+            }}>
+              <p>Выберите PDF документ из списка слева</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

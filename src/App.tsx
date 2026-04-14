@@ -8,13 +8,16 @@ import PdfDocs from './pages/userPages/PdfDocs';
 import PlayDocs from './pages/userPages/PlayDocs';
 import TestPage from './pages/userPages/TestPage';
 import TaskPage from './pages/userPages/TaskPage';
-import { Notification } from './components/Notification.tsx';
+import { Notification } from './components/Notification';
 
 let globalShowNotification: ((message: string, type?: 'success' | 'error') => void) | null = null;
 
 export const showGlobalNotification = (message: string, type: 'success' | 'error' = 'success') => {
+  console.log('showGlobalNotification called:', message, type);
   if (globalShowNotification) {
     globalShowNotification(message, type);
+  } else {
+    console.warn('globalShowNotification not initialized yet');
   }
 };
 
@@ -23,6 +26,7 @@ const GlobalErrorHandler: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     globalShowNotification = (message: string, type: 'success' | 'error' = 'success') => {
+      console.log('Setting notification:', message, type);
       setNotification({ message, type });
     };
 
@@ -68,7 +72,7 @@ const GlobalErrorHandler: React.FC<{ children: React.ReactNode }> = ({ children 
       {notification && (
         <Notification 
           message={notification.message} 
-          type={notification.type} 
+          type={notification.type}
         />
       )}
     </>
