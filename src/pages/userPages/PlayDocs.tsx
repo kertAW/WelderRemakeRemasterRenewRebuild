@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { showGlobalNotification } from '../../App';
 
 const COLORS = {
   primary: '#7b61ff',
@@ -25,9 +26,10 @@ export interface VideoDocument {
 
 interface PlayDocsProps {
   onBack?: () => void;
+  isAdmin?: boolean;
 }
 
-const PlayDocs: React.FC<PlayDocsProps> = ({ onBack }) => {
+const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
   const navigate = useNavigate();
   const [documents, setDocuments] = useState<VideoDocument[]>([]);
   const [selectedDocument, setSelectedDocument] = useState<VideoDocument | null>(null);
@@ -39,6 +41,46 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack }) => {
     } else {
       navigate(-1);
     }
+  };
+
+  const handleAddVideo = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.mp4,.webm,.ogg,.mov,.avi';
+    input.multiple = true;
+    
+    input.onchange = (event) => {
+      const files = (event.target as HTMLInputElement).files;
+      if (files && files.length > 0) {
+        console.log('Выбраны видео файлы:', files);
+        
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          showGlobalNotification(`Выбран файл: ${file.name}`, 'success');
+          console.log(`Файл ${i + 1}: ${file.name}`);
+          
+          const videoUrl = URL.createObjectURL(file);
+          
+          const newVideo: VideoDocument = {
+            id: documents.length + i + 1,
+            title: file.name.replace(/\.(mp4|webm|ogg|mov|avi)$/i, ''),
+            videoPath: videoUrl,
+            type: 'Видео',
+            date: new Date().toLocaleDateString('ru-RU'),
+            fileName: file.name
+          };
+          
+          setDocuments(prev => [...prev, newVideo]);
+          if (i === 0 && documents.length === 0) {
+            setSelectedDocument(newVideo);
+          }
+        }
+        
+        showGlobalNotification(`Добавлено ${files.length} видео файлов`, 'success');
+      }
+    };
+    
+    input.click();
   };
 
   useEffect(() => {
@@ -133,6 +175,24 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack }) => {
           <p style={{ fontSize: '12px', marginTop: '8px' }}>
             Положите видео файлы в папку: <strong>src/assets/theoryVideo</strong>
           </p>
+          {isAdmin && (
+            <button
+              onClick={handleAddVideo}
+              style={{
+                marginTop: '20px',
+                padding: '10px 20px',
+                backgroundColor: COLORS.white,
+                color: COLORS.primary,
+                border: `1.5px solid ${COLORS.primary}`,
+                borderRadius: '8px',
+                cursor: 'pointer',
+                fontWeight: '500',
+                marginRight: '10px'
+              }}
+            >
+              + Добавить видео
+            </button>
+          )}
           <button
             onClick={() => window.location.reload()}
             style={{
@@ -232,7 +292,9 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack }) => {
               <div style={{ fontWeight: '500', marginBottom: '5px', color: COLORS.primary }}>
                 {doc.title}
               </div>
-              
+              <div style={{ fontSize: '11px', color: COLORS.textGray }}>
+                {doc.type} • {doc.date}
+              </div>
             </div>
           ))}
         </div>
@@ -248,16 +310,54 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack }) => {
         backgroundColor: COLORS.white,
         overflow: 'auto'
       }}>
+        <div style={{
+          width: '100%',
+          display: 'flex',
+          justifyContent: 'flex-end',
+          marginBottom: '16px',
+          flexShrink: 0
+        }}>
+          {isAdmin && (
+            <button
+              onClick={handleAddVideo}
+              style={{
+                padding: '6px 14px',
+                backgroundColor: COLORS.white,
+                color: COLORS.primary,
+                border: `1.5px solid ${COLORS.primary}`,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                fontWeight: '500',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = COLORS.white;
+              }}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+              </svg>
+              Добавить видео
+            </button>
+          )}
+        </div>
+
         {selectedDocument ? (
           <div style={{
             width: '100%',
-            height: '100%',
+            flex: 1,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             textAlign: 'center'
           }}>
-            
             <div style={{
               width: '100%',
               flex: 1,

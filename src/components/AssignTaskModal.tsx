@@ -169,7 +169,6 @@ const SingleRange: React.FC<{
   );
 };
 
-// Компонент парных ползунков с подписями слева
 const RangePair: React.FC<{
   label: string;
   minValue: number;
@@ -560,7 +559,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             `}
           </style>
 
-          {/* Тип сварки */}
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите тип сварки <span style={{ color: '#f44336' }}>*</span>
@@ -603,7 +601,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             </div>
           </div>
 
-          {/* Режим сварки */}
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите режим сварки <span style={{ color: '#f44336' }}>*</span>
@@ -641,7 +638,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             </div>
           </div>
 
-          {/* Выбор заготовки */}
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите заготовку <span style={{ color: '#f44336' }}>*</span>
@@ -685,7 +681,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             </div>
           </div>
 
-          {/* Блок контролируемых параметров с чекбоксами */}
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выбор контролируемых параметров сварки
@@ -745,7 +740,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               </label>
             </div>
 
-            {/* Парные ползунки */}
             <RangePair
               label="Горизонтальный градус угла"
               minValue={horizontalAngleMin}
@@ -791,7 +785,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             />
           </div>
 
-          {/* Выбор студентов */}
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
               Выберите студентов для назначения задания <span style={{ color: '#f44336' }}>*</span>
