@@ -1,8 +1,9 @@
 // C:\Users\Настя\OneDrive\Рабочий стол\tauri-app\welderUIremake\src\pages\adminPages\AdminTasks.tsx
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
+import AssignTestModal, { AssignTestData } from '../../components/AssignTestModal';
 import WeldingDetailsModal from '../../components/WeldingDetailsModal';
 import CreateTestPage from '../../components/CreateTestPage';
 import ViewTestPage from './ViewTestPage';
@@ -17,6 +18,7 @@ const COLORS = {
   white: '#ffffff',
   documentHover: '#f0eef9',
   danger: '#dc3545',
+  success: '#28a745',
 } as const;
 
 interface Student {
@@ -25,6 +27,14 @@ interface Student {
   groupNumber: string;
   login?: string;
   password?: string;
+}
+
+interface Test {
+  id: string;
+  title: string;
+  questions: any[];
+  createdAt: Date;
+  description?: string;
 }
 
 interface Work {
@@ -263,6 +273,23 @@ const worksData: Record<number, Work[]> = {
   ],
 };
 
+// Функция загрузки тестов из localStorage
+const loadTestsFromStorage = (): Test[] => {
+  try {
+    const saved = localStorage.getItem('welding_tests');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      return parsed.map((test: any) => ({
+        ...test,
+        createdAt: new Date(test.createdAt)
+      }));
+    }
+  } catch (error) {
+    console.error('Ошибка загрузки тестов:', error);
+  }
+  return [];
+};
+
 const StudentsTable: React.FC<{
   students: Student[];
   selectedStudent: Student | null;
@@ -427,6 +454,7 @@ const AdminTasks: React.FC = () => {
   const [isTestsOpen, setIsTestsOpen] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState<'tasks' | 'createTest' | 'viewTests'>('tasks');
+  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [modalStudent, setModalStudent] = useState<Student | null>(null);
@@ -438,10 +466,25 @@ const AdminTasks: React.FC = () => {
   });
 
   const [isAssignModalOpen, setIsAssignModalOpen] = useState<boolean>(false);
+  const [isAssignTestModalOpen, setIsAssignTestModalOpen] = useState<boolean>(false);
   const [isWeldingModalOpen, setIsWeldingModalOpen] = useState<boolean>(false);
   const [selectedWeldingData, setSelectedWeldingData] = useState<WeldingTaskData | null>(null);
   const [selectedWorkForModal, setSelectedWorkForModal] = useState<Work | null>(null);
   const [currentGradeForWork, setCurrentGradeForWork] = useState<string>('');
+  const [testsList, setTestsList] = useState<Test[]>([]);
+
+  const showNotification = (message: string, type: 'success' | 'error') => {
+    setNotification({ message, type });
+    setTimeout(() => {
+      setNotification(null);
+    }, 4000);
+  };
+
+  // Загрузка тестов при монтировании
+  useEffect(() => {
+    const tests = loadTestsFromStorage();
+    setTestsList(tests);
+  }, []);
 
   const handleStudentClick = (student: Student) => {
     setSelectedStudent(student);
@@ -573,6 +616,8 @@ const AdminTasks: React.FC = () => {
         setStudentWorks(prev => [...prev, newWork]);
       }
     });
+    
+    showNotification(`Задание назначено ${data.selectedStudents.length} студентам`, 'success');
   };
 
   const handleCloseAssignModal = () => {
@@ -601,6 +646,9 @@ const AdminTasks: React.FC = () => {
 
   const handleBackToTasks = () => {
     setCurrentPage('tasks');
+    // Обновляем список тестов после возврата из создания теста
+    const updatedTests = loadTestsFromStorage();
+    setTestsList(updatedTests);
   };
 
   const handleViewTest = () => {
@@ -609,14 +657,31 @@ const AdminTasks: React.FC = () => {
   };
 
   const handleAssignTest = () => {
-    console.log('Назначить тест');
+    setIsAssignTestModalOpen(true);
     setIsTestsOpen(false);
+  };
+
+  const handleCloseAssignTestModal = () => {
+    setIsAssignTestModalOpen(false);
+  };
+
+  const handleAssignTestSubmit = (data: AssignTestData) => {
+    console.log('📋 НАЗНАЧЕНИЕ ТЕСТА');
+    console.log('Выбранный тест:', data.test);
+    console.log('Выбранные группы:', data.groups);
+    console.log('Выбранные студенты:', data.students);
+    
+    const totalRecipients = data.students.length + data.groups.reduce((acc, g) => acc + 1, 0);
+    showNotification(`Тест "${data.test?.title}" назначен ${totalRecipients} получателям`, 'success');
+    
+    setIsAssignTestModalOpen(false);
   };
 
   const handleRefreshHistory = () => {
     setIsRefreshing(true);
     setTimeout(() => {
       setIsRefreshing(false);
+      showNotification('Список истории обновлен', 'success');
     }, 1000);
   };
 
@@ -634,6 +699,7 @@ const AdminTasks: React.FC = () => {
       }
       
       console.log(`Оценка для работы ${workId} изменена на ${newGrade}`);
+      showNotification(`Оценка изменена на ${newGrade}`, 'success');
     }
   };
 
@@ -680,6 +746,15 @@ const AdminTasks: React.FC = () => {
         onClose={handleCloseAssignModal}
         onSubmit={handleAssignTask}
         studentsList={students}
+      />
+
+      <AssignTestModal
+        isOpen={isAssignTestModalOpen}
+        onClose={handleCloseAssignTestModal}
+        onSubmit={handleAssignTestSubmit}
+        groups={allGroups.map((group, index) => ({ id: String(index + 1), name: group }))}
+        students={students}
+        tests={testsList}
       />
 
       <div style={{ width: '450px', minWidth: '450px', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -1065,7 +1140,44 @@ const AdminTasks: React.FC = () => {
         }}
       />
 
-      <style>{`@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }`}</style>
+      {notification && (
+        <div
+          style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            zIndex: 10000,
+            padding: '16px 24px',
+            borderRadius: '8px',
+            backgroundColor: '#fff',
+            border: `2px solid ${notification.type === 'success' ? '#4CAF50' : '#F44336'}`,
+            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+            fontSize: '16px',
+            fontWeight: 500,
+            color: '#333',
+            maxWidth: '300px',
+            lineHeight: '1.4',
+            fontFamily: 'sans-serif',
+            animation: 'slideIn 0.3s ease',
+          }}
+        >
+          {notification.message}
+        </div>
+      )}
+
+      <style>{`
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes slideIn {
+          from {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+          to {
+            transform: translateX(0);
+            opacity: 1;
+          }
+        }
+      `}</style>
     </div>
   );
 };
