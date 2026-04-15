@@ -24,6 +24,7 @@ const COLORS = {
   documentHover: '#f0eef9',
   danger: '#dc3545',
   success: '#28a745',
+  warning: '#ffc107',
 } as const;
 
 interface DocsPdfProps {

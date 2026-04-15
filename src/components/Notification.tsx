@@ -1,4 +1,12 @@
 import { useState, useEffect } from 'react';
+
+const COLORS = {
+  success: '#28a745',
+  danger: '#dc3545',
+  white: '#ffffff',
+  textGray: '#333',
+} as const;
+
 export function Notification({ message, type = 'success', duration = 4000 }: 
   {message: string; type?: 'success' | 'error'; duration?: number}
 ) 
@@ -15,9 +23,9 @@ export function Notification({ message, type = 'success', duration = 4000 }:
 
   if (!visible) return null;
 
-  const borderColor = type === 'success' ? '#4CAF50' : '#F44336'; 
-  const backgroundColor = '#fff'; 
-  const textColor = '#333'; 
+  const borderColor = type === 'success' ? COLORS.success : COLORS.danger; 
+  const backgroundColor = COLORS.white; 
+  const textColor = COLORS.textGray; 
 
   return (
     <div 
@@ -37,7 +45,6 @@ export function Notification({ message, type = 'success', duration = 4000 }:
         maxWidth: '300px', 
         lineHeight: '1.4',
         fontFamily: 'sans-serif'
-
       }}
     >
       {message}

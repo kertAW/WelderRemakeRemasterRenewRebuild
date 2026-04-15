@@ -1,5 +1,3 @@
-// C:\Users\Настя\OneDrive\Рабочий стол\tauri-app\welderUIremake\src\pages\adminPages\AdminTasks.tsx
-
 import React, { useState, useEffect } from 'react';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
@@ -13,6 +11,9 @@ import PlayDocs from '../userPages/PlayDocs';
 
 const COLORS = {
   primary: '#7b61ff',
+  primaryHover: '#6b50e0',
+  primaryLight: '#d4caff',
+  primaryDark: '#5a3db0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -22,6 +23,8 @@ const COLORS = {
   documentHover: '#f0eef9',
   danger: '#dc3545',
   success: '#28a745',
+  warning: '#ffc107',
+  modalOverlay: 'rgb(193, 196, 255)',
 } as const;
 
 interface Student {
@@ -363,9 +366,9 @@ const StudentsTable: React.FC<{
 const WorksTable: React.FC<{ works: Work[]; onViewWork: (work: Work) => void }> = ({ works, onViewWork }) => {
   const getStatusStyle = (status: string) => {
     const styles: Record<string, { bg: string; color: string }> = {
-      'Завершено': { bg: '#e8f5e9', color: '#388e3c' },
+      'Завершено': { bg: '#e8f5e9', color: COLORS.success },
       'В процессе': { bg: '#f3e5f5', color: COLORS.primary },
-      'Не начато': { bg: '#fff3e0', color: '#f57c00' },
+      'Не начато': { bg: '#fff3e0', color: COLORS.warning },
     };
     const s = styles[status] || { bg: '#f5f5f5', color: '#666' };
     return { backgroundColor: s.bg, color: s.color, display: 'inline-block', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '500' };
@@ -1178,7 +1181,7 @@ const AdminTasks: React.FC = () => {
             padding: '16px 24px',
             borderRadius: '8px',
             backgroundColor: '#fff',
-            border: `2px solid ${notification.type === 'success' ? '#4CAF50' : '#F44336'}`,
+            border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             fontSize: '16px',
             fontWeight: 500,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const COLORS = {
@@ -12,6 +12,9 @@ const COLORS = {
   white: '#ffffff',
   sidebarBg: '#f8f9ff',
   documentHover: '#f0eef9',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 type TabType = 'works' | 'history';
@@ -19,49 +22,27 @@ type TabType = 'works' | 'history';
 interface TestData {
   id: number;
   testName: string;
+  testId?: string;
   status?: string;
   action?: React.ReactNode;
   correctAnswers?: string;
   errors?: string;
   grade?: string;
+  testData?: Test;
 }
 
-const worksData: TestData[] = [
-  { 
-    id: 1, 
-    testName: 'Основы сварки', 
-    status: 'Не начат', 
-    action: (
-      <button
-        onClick={() => console.log('Начать тест: Основы сварки')}
-        style={{
-          padding: '6px 12px',
-          backgroundColor: COLORS.primary,
-          color: 'white',
-          border: 'none',
-          borderRadius: '6px',
-          cursor: 'pointer',
-          fontSize: '12px',
-          transition: 'background-color 0.2s'
-        }}
-        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.primaryHover}
-        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.primary}
-      >
-        Начать
-      </button>
-    )
-  },
-];
+interface Question {
+  text: string;
+  options: string[];
+  correctAnswer: number[];
+}
 
-const historyData: TestData[] = [
-  { 
-    id: 1, 
-    testName: 'Введение в сварку', 
-    correctAnswers: '8/10', 
-    errors: '2', 
-    grade: '80%' 
-  },
-];
+interface Test {
+  id: string;
+  title: string;
+  questions: Question[];
+  createdAt: Date;
+}
 
 interface TestPageProps {
   onBack?: () => void;
@@ -70,6 +51,17 @@ interface TestPageProps {
 const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<TabType>('works');
+  const [worksData, setWorksData] = useState<TestData[]>([]);
+  const [historyData, setHistoryData] = useState<TestData[]>([]);
+  const [isTestModalOpen, setIsTestModalOpen] = useState(false);
+  const [currentTest, setCurrentTest] = useState<Test | null>(null);
+  const [selectedAnswers, setSelectedAnswers] = useState<number[][]>([]);
+  const [notification, setNotification] = useState<{ message: string; type: string } | null>(null);
+
+  const showGlobalNotification = (message: string, type: string) => {
+    setNotification({ message, type });
+    setTimeout(() => setNotification(null), 3000);
+  };
 
   const handleBack = () => {
     if (onBack) {
@@ -78,6 +70,322 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       navigate(-1);
     }
   };
+
+  const loadCompletedTests = (): string[] => {
+    try {
+      const saved = localStorage.getItem('completed_tests');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const saveCompletedTest = (testId: string) => {
+    try {
+      const completed = loadCompletedTests();
+      if (!completed.includes(testId)) {
+        completed.push(testId);
+        localStorage.setItem('completed_tests', JSON.stringify(completed));
+      }
+    } catch (error) {
+      console.error('Ошибка сохранения пройденного теста:', error);
+    }
+  };
+
+  const loadTests = () => {
+    try {
+      const saved = localStorage.getItem('welding_tests');
+      const completedTests = loadCompletedTests();
+      
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        const tests: Test[] = parsed.map((test: any) => ({
+          ...test,
+          createdAt: new Date(test.createdAt),
+          questions: test.questions.map((q: any) => ({
+            ...q,
+            correctAnswer: Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer]
+          }))
+        }));
+        
+        const worksTests: TestData[] = tests.map((test: Test, index: number) => {
+          const isCompleted = completedTests.includes(test.id);
+          return {
+            id: index + 1,
+            testName: test.title,
+            testId: test.id,
+            status: isCompleted ? 'Пройден' : 'Не начат',
+            action: isCompleted ? null : (
+              <button
+                onClick={() => openTestModal(test)}
+                style={{
+                  padding: '6px 12px',
+                  backgroundColor: COLORS.primary,
+                  color: COLORS.white,
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  transition: 'background-color 0.2s'
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.primaryHover}
+                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.primary}
+              >
+                Начать
+              </button>
+            ),
+            testData: test
+          };
+        });
+        
+        setWorksData(worksTests);
+      }
+    } catch (error) {
+      console.error('Ошибка загрузки тестов:', error);
+    }
+  };
+
+  const loadHistory = () => {
+    try {
+      const saved = localStorage.getItem('test_history');
+      if (saved) {
+        const history = JSON.parse(saved);
+        const historyTests: TestData[] = history.map((item: any, index: number) => ({
+          id: index + 1,
+          testName: item.testTitle,
+          correctAnswers: `${item.correct}/${item.totalAnswered}`,
+          errors: `${item.totalAnswered - item.correct}`,
+          grade: `${Math.round((item.correct / item.totalAnswered) * 100)}%`
+        }));
+        setHistoryData(historyTests);
+      }
+    } catch (error) {
+      console.error('Ошибка загрузки истории:', error);
+    }
+  };
+
+  useEffect(() => {
+    loadTests();
+    loadHistory();
+  }, []);
+
+  const openTestModal = (test: Test) => {
+    setCurrentTest(test);
+    setSelectedAnswers(test.questions.map(() => []));
+    setIsTestModalOpen(true);
+  };
+
+  const handleAnswerSelect = (questionIndex: number, answerIndex: number) => {
+    const newAnswers = [...selectedAnswers];
+    const currentAnswers = newAnswers[questionIndex];
+    const answerIndexPos = currentAnswers.indexOf(answerIndex);
+    
+    if (answerIndexPos === -1) {
+      currentAnswers.push(answerIndex);
+    } else {
+      currentAnswers.splice(answerIndexPos, 1);
+    }
+    
+    newAnswers[questionIndex] = [...currentAnswers];
+    setSelectedAnswers(newAnswers);
+  };
+
+  const handleSubmitTest = () => {
+    if (currentTest) {
+      let correctCount = 0;
+      let totalAnswered = 0;
+      
+      currentTest.questions.forEach((question, index) => {
+        const userAnswers = selectedAnswers[index];
+        if (userAnswers.length > 0) {
+          totalAnswered++;
+          const correctAnswers = question.correctAnswer;
+          const sortedUserAnswers = [...userAnswers].sort((a, b) => a - b);
+          const sortedCorrectAnswers = [...correctAnswers].sort((a, b) => a - b);
+          const isCorrect = sortedUserAnswers.length === sortedCorrectAnswers.length && 
+            sortedUserAnswers.every((ans, i) => ans === sortedCorrectAnswers[i]);
+          if (isCorrect) {
+            correctCount++;
+          }
+        }
+      });
+      
+      const percentage = totalAnswered > 0 ? (correctCount / totalAnswered) * 100 : 0;
+      
+      const historyItem = {
+        testTitle: currentTest.title,
+        testId: currentTest.id,
+        correct: correctCount,
+        totalAnswered: totalAnswered,
+        totalQuestions: currentTest.questions.length,
+        unanswered: currentTest.questions.length - totalAnswered,
+        date: new Date().toISOString(),
+        answers: selectedAnswers
+      };
+      
+      const savedHistory = localStorage.getItem('test_history');
+      let history = savedHistory ? JSON.parse(savedHistory) : [];
+      history.unshift(historyItem);
+      localStorage.setItem('test_history', JSON.stringify(history));
+      
+      saveCompletedTest(currentTest.id);
+      
+      const message = totalAnswered === currentTest.questions.length 
+        ? `Тест завершен! Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`
+        : `Тест завершен! Отвечено на ${totalAnswered} из ${currentTest.questions.length} вопросов. Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`;
+      
+      showGlobalNotification(message, 'success');
+      
+      loadTests();
+      loadHistory();
+      closeTestModal();
+    }
+  };
+
+  const closeTestModal = () => {
+    setIsTestModalOpen(false);
+    setCurrentTest(null);
+    setSelectedAnswers([]);
+  };
+
+  const getAnsweredCount = () => {
+    return selectedAnswers.filter(a => a.length > 0).length;
+  };
+
+  if (isTestModalOpen && currentTest) {
+    return (
+      <>
+        {notification && (
+          <div style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            backgroundColor: notification.type === 'success' ? COLORS.success : COLORS.danger,
+            color: COLORS.white,
+            padding: '12px 20px',
+            borderRadius: '8px',
+            zIndex: 1000,
+            animation: 'slideIn 0.3s ease'
+          }}>
+            {notification.message}
+          </div>
+        )}
+        
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(129, 83, 214, 0.3)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: COLORS.white,
+              borderRadius: '20px',
+              width: '90%',
+              maxWidth: '800px',
+              maxHeight: '85vh',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
+              fontFamily: 'sans-serif',
+            }}
+          >
+            <div style={{ 
+              padding: '30px 30px 20px 30px',
+              borderBottom: `1px solid ${COLORS.borderGray}`,
+              flexShrink: 0,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center'
+            }}>
+              <h2 style={{ margin: 0, color: COLORS.primary }}>{currentTest.title}</h2>
+              <button
+                onClick={closeTestModal}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '24px',
+                  cursor: 'pointer',
+                  color: COLORS.textGray
+                }}
+              >
+                ×
+              </button>
+            </div>
+            
+            <div style={{ padding: '30px', overflowY: 'auto', flex: 1 }}>
+              {currentTest.questions.map((question, qIndex) => (
+                <div key={qIndex} style={{ marginBottom: '30px' }}>
+                  <h3 style={{ marginBottom: '15px', color: COLORS.textGray }}>
+                    {qIndex + 1}. {question.text}
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {question.options.map((option, oIndex) => (
+                      <label
+                        key={oIndex}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '10px',
+                          backgroundColor: selectedAnswers[qIndex]?.includes(oIndex) ? COLORS.backgroundLight : 'transparent',
+                          borderRadius: '8px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedAnswers[qIndex]?.includes(oIndex) || false}
+                          onChange={() => handleAnswerSelect(qIndex, oIndex)}
+                        />
+                        <span>{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div style={{ 
+              padding: '20px 30px',
+              borderTop: `1px solid ${COLORS.borderGray}`,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexShrink: 0
+            }}>
+              <div>
+                Отвечено на {getAnsweredCount()} из {currentTest.questions.length} вопросов
+              </div>
+              <button
+                onClick={handleSubmitTest}
+                style={{
+                  padding: '10px 20px',
+                  backgroundColor: COLORS.primary,
+                  color: COLORS.white,
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                Завершить тест
+              </button>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <div style={{
@@ -90,6 +398,22 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       padding: '20px',
       boxSizing: 'border-box'
     }}>
+      {notification && (
+        <div style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          backgroundColor: notification.type === 'success' ? COLORS.success : COLORS.danger,
+          color: COLORS.white,
+          padding: '12px 20px',
+          borderRadius: '8px',
+          zIndex: 1000,
+          animation: 'slideIn 0.3s ease'
+        }}>
+          {notification.message}
+        </div>
+      )}
+      
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -243,7 +567,21 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                     }}
                   >
                     <td style={{ padding: '12px', color: COLORS.textGray }}>{test.testName}</td>
-                    <td style={{ padding: '12px', color: COLORS.textGray }}>{test.status}</td>
+                    <td style={{ padding: '12px' }}>
+                      {test.status && (
+                        <span style={{
+                          display: 'inline-block',
+                          padding: '2px 8px',
+                          borderRadius: '12px',
+                          fontSize: '11px',
+                          fontWeight: '500',
+                          backgroundColor: test.status === 'Пройден' ? '#e8f5e9' : '#fff3e0',
+                          color: test.status === 'Пройден' ? COLORS.success : COLORS.warning
+                        }}>
+                          {test.status}
+                        </span>
+                      )}
+                    </td>
                     <td style={{ padding: '12px' }}>{test.action}</td>
                   </tr>
                 ))

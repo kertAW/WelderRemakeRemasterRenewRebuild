@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
+  primaryLight: '#d4caff',
+  primaryDark: '#5a3db0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -11,6 +13,10 @@ const COLORS = {
   backgroundLight: '#f5f0ff',
   white: '#ffffff',
   modalOverlay: 'rgb(193, 196, 255)',
+  documentHover: '#f0eef9',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 interface User {
@@ -68,12 +74,12 @@ const Dashboard: React.FC = () => {
   }, [navigate]);
   
   const handleAssignedTasksClick = useCallback(() => {
-  navigate('/user/task-page');
-}, [navigate]);
+    navigate('/user/task-page');
+  }, [navigate]);
 
   const buttonStyle = {
-    backgroundColor: '#7b61ff',
-    color: 'white',
+    backgroundColor: COLORS.primary,
+    color: COLORS.white,
     border: 'none',
     padding: '12px 20px',
     borderRadius: '10px',
@@ -91,7 +97,7 @@ const Dashboard: React.FC = () => {
 
     return {
       ...buttonStyle,
-      backgroundColor: isHovered ? '#6b50e0' : '#7b61ff', 
+      backgroundColor: isHovered ? COLORS.primaryHover : COLORS.primary, 
       transform: isActive ? 'scale(0.98)' : 'scale(1)', 
     };
   };
@@ -103,23 +109,22 @@ const Dashboard: React.FC = () => {
 
     return {
       padding: '15px 0',
-      borderBottom: '1px solid #eee',
+      borderBottom: `1px solid ${COLORS.borderGray}`,
       width: '100%',
       borderRadius: '10px',
-      backgroundColor: 'white',
-      border: `1px solid ${isHovered ? '#8a2be2' : 'rgba(138, 43, 226, 0.2)'}`,
+      backgroundColor: COLORS.white,
+      border: `1px solid ${isHovered ? COLORS.secondary : COLORS.secondaryLight}`,
       outline: 'none',
       cursor: 'pointer',
       transition: 'transform 0.1s, border-color 0.2s ease',
       margin: '5px 0',
-      color: '#8a2be2',
+      color: COLORS.secondary,
       transform: isActive ? 'scale(0.98)' : 'scale(1)',
     };
   };
 
-
   const materialsBlockStyle = {
-    backgroundColor: 'white',
+    backgroundColor: COLORS.white,
     borderRadius: '10px',
     padding: '15px',
     marginTop: '10px',
@@ -175,7 +180,7 @@ const Dashboard: React.FC = () => {
           width="40"
           height="40"
           fill="currentColor"
-          style={{ color: '#7b61ff', cursor: 'pointer' }}
+          style={{ color: COLORS.primary, cursor: 'pointer' }}
           viewBox="0 0 16 16"
           onClick={handleProfileClick}
         >
@@ -290,7 +295,7 @@ const Dashboard: React.FC = () => {
                 lineHeight: '1',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#7b61ff';
+                e.currentTarget.style.color = COLORS.primary;
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.color = '#999';
