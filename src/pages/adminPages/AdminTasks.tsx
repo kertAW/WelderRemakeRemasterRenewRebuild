@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
 import AssignTestModal, { AssignTestData } from '../../components/AssignTestModal';
@@ -387,7 +388,7 @@ const WorksTable: React.FC<{ works: Work[]; onViewWork: (work: Work) => void }> 
             <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Статус</th>
             <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Оценка</th>
             <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Действие</th>
-          </tr>
+           </tr>
         </thead>
         <tbody>
           {works.map((work) => (
@@ -447,6 +448,7 @@ const WorksTable: React.FC<{ works: Work[]; onViewWork: (work: Work) => void }> 
 };
 
 const AdminTasks: React.FC = () => {
+  const navigate = useNavigate();
   const [students, setStudents] = useState<Student[]>(studentsData);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [studentWorks, setStudentWorks] = useState<Work[]>([]);
@@ -473,6 +475,13 @@ const AdminTasks: React.FC = () => {
   const [selectedWorkForModal, setSelectedWorkForModal] = useState<Work | null>(null);
   const [currentGradeForWork, setCurrentGradeForWork] = useState<string>('');
   const [testsList, setTestsList] = useState<Test[]>([]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('user');
+    localStorage.removeItem('completed_tests');
+    localStorage.removeItem('test_history');
+    navigate('/');
+  };
 
   const showNotification = (message: string, type: 'success' | 'error') => {
     setNotification({ message, type });
@@ -771,7 +780,7 @@ const AdminTasks: React.FC = () => {
 }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px' }}>
+    <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px', position: 'relative' }}>
       <AssignTaskModal
         isOpen={isAssignModalOpen}
         onClose={handleCloseAssignModal}
@@ -789,81 +798,14 @@ const AdminTasks: React.FC = () => {
       />
 
       <div style={{ width: '450px', minWidth: '450px', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ padding: '12px 16px 0 16px', display: 'flex', gap: '6px', borderBottom: `1px solid ${COLORS.borderGray}`, paddingBottom: '8px' }}>
-          <button
-            onClick={handleAddStudent}
-            style={{
-              padding: '4px 10px',
-              backgroundColor: activeButton === 'addStudent' ? COLORS.primary : COLORS.white,
-              color: activeButton === 'addStudent' ? COLORS.white : COLORS.primary,
-              border: `1.5px solid ${COLORS.primary}`,
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '11px',
-              fontWeight: '500',
-              transition: 'all 0.3s ease',
-              fontFamily: 'inherit',
-              whiteSpace: 'nowrap',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-            onMouseEnter={(e) => {
-              if (activeButton !== 'addStudent') {
-                e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (activeButton !== 'addStudent') {
-                e.currentTarget.style.backgroundColor = COLORS.white;
-              }
-            }}
-          >
-            <span style={{ fontSize: '12px' }}>+</span> Добавить
-          </button>
-          
-          <button
-            onClick={() => handleButtonClick('assignTask')}
-            style={{
-              padding: '4px 10px',
-              backgroundColor: activeButton === 'assignTask' ? COLORS.primary : COLORS.white,
-              color: activeButton === 'assignTask' ? COLORS.white : COLORS.primary,
-              border: `1.5px solid ${COLORS.primary}`,
-              borderRadius: '6px',
-              cursor: 'pointer',
-              fontSize: '11px',
-              fontWeight: '500',
-              transition: 'all 0.3s ease',
-              fontFamily: 'inherit',
-              whiteSpace: 'nowrap',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-            onMouseEnter={(e) => {
-              if (activeButton !== 'assignTask') {
-                e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (activeButton !== 'assignTask') {
-                e.currentTarget.style.backgroundColor = COLORS.white;
-              }
-            }}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style={{ flexShrink: 0 }}>
-              <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
-            </svg>
-            Назначить
-          </button>
-
-          <div style={{ position: 'relative' }}>
+        <div style={{ padding: '12px 16px 0 16px', display: 'flex', gap: '6px', borderBottom: `1px solid ${COLORS.borderGray}`, paddingBottom: '8px', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: '6px' }}>
             <button
-              onClick={handleTestsToggle}
+              onClick={handleAddStudent}
               style={{
                 padding: '4px 10px',
-                backgroundColor: activeButton === 'testing' || isTestsOpen ? COLORS.primary : COLORS.white,
-                color: activeButton === 'testing' || isTestsOpen ? COLORS.white : COLORS.primary,
+                backgroundColor: activeButton === 'addStudent' ? COLORS.primary : COLORS.white,
+                color: activeButton === 'addStudent' ? COLORS.white : COLORS.primary,
                 border: `1.5px solid ${COLORS.primary}`,
                 borderRadius: '6px',
                 cursor: 'pointer',
@@ -877,125 +819,230 @@ const AdminTasks: React.FC = () => {
                 gap: '4px'
               }}
               onMouseEnter={(e) => {
-                if (activeButton !== 'testing' && !isTestsOpen) {
+                if (activeButton !== 'addStudent') {
                   e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
                 }
               }}
               onMouseLeave={(e) => {
-                if (activeButton !== 'testing' && !isTestsOpen) {
+                if (activeButton !== 'addStudent') {
+                  e.currentTarget.style.backgroundColor = COLORS.white;
+                }
+              }}
+            >
+              <span style={{ fontSize: '12px' }}>+</span> Добавить
+            </button>
+            
+            <button
+              onClick={() => handleButtonClick('assignTask')}
+              style={{
+                padding: '4px 10px',
+                backgroundColor: activeButton === 'assignTask' ? COLORS.primary : COLORS.white,
+                color: activeButton === 'assignTask' ? COLORS.white : COLORS.primary,
+                border: `1.5px solid ${COLORS.primary}`,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '11px',
+                fontWeight: '500',
+                transition: 'all 0.3s ease',
+                fontFamily: 'inherit',
+                whiteSpace: 'nowrap',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+              onMouseEnter={(e) => {
+                if (activeButton !== 'assignTask') {
+                  e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (activeButton !== 'assignTask') {
                   e.currentTarget.style.backgroundColor = COLORS.white;
                 }
               }}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style={{ flexShrink: 0 }}>
-                <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2z"/>
-                <path d="M7 5.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0M7 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0"/>
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
               </svg>
-              Тесты
-              <svg 
-                width="10" 
-                height="10" 
-                viewBox="0 0 24 24" 
-                fill="none" 
-                stroke="currentColor" 
-                strokeWidth="2" 
-                strokeLinecap="round" 
-                strokeLinejoin="round"
+              Назначить
+            </button>
+
+            <div style={{ position: 'relative' }}>
+              <button
+                onClick={handleTestsToggle}
                 style={{
-                  transform: isTestsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-                  transition: 'transform 0.2s ease'
+                  padding: '4px 10px',
+                  backgroundColor: activeButton === 'testing' || isTestsOpen ? COLORS.primary : COLORS.white,
+                  color: activeButton === 'testing' || isTestsOpen ? COLORS.white : COLORS.primary,
+                  border: `1.5px solid ${COLORS.primary}`,
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '11px',
+                  fontWeight: '500',
+                  transition: 'all 0.3s ease',
+                  fontFamily: 'inherit',
+                  whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px'
+                }}
+                onMouseEnter={(e) => {
+                  if (activeButton !== 'testing' && !isTestsOpen) {
+                    e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (activeButton !== 'testing' && !isTestsOpen) {
+                    e.currentTarget.style.backgroundColor = COLORS.white;
+                  }
                 }}
               >
-                <polyline points="6 9 12 15 18 9"></polyline>
-              </svg>
-            </button>
-            
-            {isTestsOpen && (
-              <>
-                <div onClick={() => setIsTestsOpen(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999 }} />
-                <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', backgroundColor: COLORS.white, borderRadius: '8px', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)', border: `1px solid ${COLORS.borderGray}`, minWidth: '150px', zIndex: 1000, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px' }}>
-                  <button 
-                    onClick={handleAddTest} 
-                    style={{ 
-                      padding: '6px 12px', 
-                      backgroundColor: COLORS.white, 
-                      color: COLORS.secondary, 
-                      border: `1.5px solid ${COLORS.secondary}`, 
-                      borderRadius: '6px', 
-                      cursor: 'pointer', 
-                      fontSize: '11px', 
-                      fontWeight: '500', 
-                      transition: 'all 0.2s ease', 
-                      fontFamily: 'inherit', 
-                      textAlign: 'center' 
-                    }}
-                    onMouseEnter={(e) => { 
-                      e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
-                      e.currentTarget.style.transform = 'scale(1.02)'; 
-                    }}
-                    onMouseLeave={(e) => { 
-                      e.currentTarget.style.backgroundColor = COLORS.white; 
-                      e.currentTarget.style.transform = 'scale(1)'; 
-                    }}
-                  >
-                    Добавить тест
-                  </button>
-                  <button 
-                    onClick={handleViewTest} 
-                    style={{ 
-                      padding: '6px 12px', 
-                      backgroundColor: COLORS.white, 
-                      color: COLORS.secondary, 
-                      border: `1.5px solid ${COLORS.secondary}`, 
-                      borderRadius: '6px', 
-                      cursor: 'pointer', 
-                      fontSize: '11px', 
-                      fontWeight: '500', 
-                      transition: 'all 0.2s ease', 
-                      fontFamily: 'inherit', 
-                      textAlign: 'center' 
-                    }}
-                    onMouseEnter={(e) => { 
-                      e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
-                      e.currentTarget.style.transform = 'scale(1.02)'; 
-                    }}
-                    onMouseLeave={(e) => { 
-                      e.currentTarget.style.backgroundColor = COLORS.white; 
-                      e.currentTarget.style.transform = 'scale(1)'; 
-                    }}
-                  >
-                    Посмотреть тест
-                  </button>
-                  <button 
-                    onClick={handleAssignTest} 
-                    style={{ 
-                      padding: '6px 12px', 
-                      backgroundColor: COLORS.white, 
-                      color: COLORS.secondary, 
-                      border: `1.5px solid ${COLORS.secondary}`, 
-                      borderRadius: '6px', 
-                      cursor: 'pointer', 
-                      fontSize: '11px', 
-                      fontWeight: '500', 
-                      transition: 'all 0.2s ease', 
-                      fontFamily: 'inherit', 
-                      textAlign: 'center' 
-                    }}
-                    onMouseEnter={(e) => { 
-                      e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
-                      e.currentTarget.style.transform = 'scale(1.02)'; 
-                    }}
-                    onMouseLeave={(e) => { 
-                      e.currentTarget.style.backgroundColor = COLORS.white; 
-                      e.currentTarget.style.transform = 'scale(1)'; 
-                    }}
-                  >
-                    Назначить тест
-                  </button>
-                </div>
-              </>
-            )}
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style={{ flexShrink: 0 }}>
+                  <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2z"/>
+                  <path d="M7 5.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0M7 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0"/>
+                </svg>
+                Тесты
+                <svg 
+                  width="10" 
+                  height="10" 
+                  viewBox="0 0 24 24" 
+                  fill="none" 
+                  stroke="currentColor" 
+                  strokeWidth="2" 
+                  strokeLinecap="round" 
+                  strokeLinejoin="round"
+                  style={{
+                    transform: isTestsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 0.2s ease'
+                  }}
+                >
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </button>
+              
+              {isTestsOpen && (
+                <>
+                  <div onClick={() => setIsTestsOpen(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999 }} />
+                  <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', backgroundColor: COLORS.white, borderRadius: '8px', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)', border: `1px solid ${COLORS.borderGray}`, minWidth: '150px', zIndex: 1000, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px' }}>
+                    <button 
+                      onClick={handleAddTest} 
+                      style={{ 
+                        padding: '6px 12px', 
+                        backgroundColor: COLORS.white, 
+                        color: COLORS.secondary, 
+                        border: `1.5px solid ${COLORS.secondary}`, 
+                        borderRadius: '6px', 
+                        cursor: 'pointer', 
+                        fontSize: '11px', 
+                        fontWeight: '500', 
+                        transition: 'all 0.2s ease', 
+                        fontFamily: 'inherit', 
+                        textAlign: 'center' 
+                      }}
+                      onMouseEnter={(e) => { 
+                        e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
+                        e.currentTarget.style.transform = 'scale(1.02)'; 
+                      }}
+                      onMouseLeave={(e) => { 
+                        e.currentTarget.style.backgroundColor = COLORS.white; 
+                        e.currentTarget.style.transform = 'scale(1)'; 
+                      }}
+                    >
+                      Добавить тест
+                    </button>
+                    <button 
+                      onClick={handleViewTest} 
+                      style={{ 
+                        padding: '6px 12px', 
+                        backgroundColor: COLORS.white, 
+                        color: COLORS.secondary, 
+                        border: `1.5px solid ${COLORS.secondary}`, 
+                        borderRadius: '6px', 
+                        cursor: 'pointer', 
+                        fontSize: '11px', 
+                        fontWeight: '500', 
+                        transition: 'all 0.2s ease', 
+                        fontFamily: 'inherit', 
+                        textAlign: 'center' 
+                      }}
+                      onMouseEnter={(e) => { 
+                        e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
+                        e.currentTarget.style.transform = 'scale(1.02)'; 
+                      }}
+                      onMouseLeave={(e) => { 
+                        e.currentTarget.style.backgroundColor = COLORS.white; 
+                        e.currentTarget.style.transform = 'scale(1)'; 
+                      }}
+                    >
+                      Посмотреть тест
+                    </button>
+                    <button 
+                      onClick={handleAssignTest} 
+                      style={{ 
+                        padding: '6px 12px', 
+                        backgroundColor: COLORS.white, 
+                        color: COLORS.secondary, 
+                        border: `1.5px solid ${COLORS.secondary}`, 
+                        borderRadius: '6px', 
+                        cursor: 'pointer', 
+                        fontSize: '11px', 
+                        fontWeight: '500', 
+                        transition: 'all 0.2s ease', 
+                        fontFamily: 'inherit', 
+                        textAlign: 'center' 
+                      }}
+                      onMouseEnter={(e) => { 
+                        e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
+                        e.currentTarget.style.transform = 'scale(1.02)'; 
+                      }}
+                      onMouseLeave={(e) => { 
+                        e.currentTarget.style.backgroundColor = COLORS.white; 
+                        e.currentTarget.style.transform = 'scale(1)'; 
+                      }}
+                    >
+                      Назначить тест
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
+          
+          <button
+            onClick={handleLogout}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '4px 8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '6px',
+              transition: 'all 0.2s',
+              color: COLORS.primary,
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = COLORS.documentHover;
+              e.currentTarget.style.transform = 'scale(1.05)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.transform = 'scale(1)';
+            }}
+            title="Выйти"
+          >
+            <svg 
+              xmlns="http://www.w3.org/2000/svg" 
+              width="18" 
+              height="18" 
+              fill="currentColor" 
+              viewBox="0 0 16 16"
+            >
+              <path fillRule="evenodd" d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z"/>
+              <path fillRule="evenodd" d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708z"/>
+            </svg>
+          </button>
         </div>
 
         <div style={{ padding: '12px 16px 0 16px', flexShrink: 0 }}>
