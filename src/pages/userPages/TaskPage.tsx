@@ -55,7 +55,7 @@ const worksData: TableRow[] = [
         onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.primaryHover}
         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.primary}
       >
-        Посмотреть
+        Пройти
       </button>
     )
   },
