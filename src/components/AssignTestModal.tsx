@@ -12,6 +12,8 @@ const COLORS = {
   backgroundLight: '#f5f0ff',
   white: '#ffffff',
   success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 interface Group {
@@ -117,7 +119,7 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
         if (studentGroup) {
           const studentsInGroup = getStudentsByGroup(studentGroup.name);
           const anyStudentInGroupSelected = studentsInGroup.some(s => newSet.has(s.id));
-                    if (!anyStudentInGroupSelected) {
+          if (!anyStudentInGroupSelected) {
             setSelectedGroupIds(prevGroups => {
               const newGroups = new Set(prevGroups);
               newGroups.delete(studentGroup.id);
@@ -316,7 +318,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
             padding: '20px 30px',
           }}
         >
-          {/* Выбор теста */}
           <div style={{ marginBottom: '32px' }}>
             <h3 style={{
               margin: 0,
@@ -325,7 +326,7 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
               fontWeight: '600',
               color: '#333',
             }}>
-              Выберите тест <span style={{ color: '#f44336' }}>*</span>
+              Выберите тест <span style={{ color: COLORS.danger }}>*</span>
             </h3>
 
             <div style={{ position: 'relative', marginBottom: '12px' }}>
@@ -724,9 +725,6 @@ const AssignTestModal: React.FC<AssignTestModalProps> = ({
               )}
             </div>
           </div>
-
-          
-          
         </div>
 
         <div

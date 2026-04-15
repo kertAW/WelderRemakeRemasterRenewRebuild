@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 
 const COLORS = {
   primary: '#7b61ff',
+  primaryHover: '#6b50e0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -10,6 +11,7 @@ const COLORS = {
   white: '#ffffff',
   success: '#28a745',
   danger: '#dc3545',
+  warning: '#ffc107',
   correct: '#8a2be2',
 } as const;
 
@@ -406,8 +408,6 @@ const AddQuestionsPage: React.FC<AddQuestionsPageProps> = ({ onBack, onSave }) =
                   + Добавить ответ
                 </button>
               </div>
-
-              
             </div>
           ))}
         </div>
@@ -423,7 +423,7 @@ const AddQuestionsPage: React.FC<AddQuestionsPageProps> = ({ onBack, onSave }) =
             padding: '16px 24px',
             borderRadius: '8px',
             backgroundColor: '#fff',
-            border: `2px solid ${notification.type === 'success' ? '#4CAF50' : '#F44336'}`,
+            border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             fontSize: '16px',
             fontWeight: 500,

@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
+  primaryLight: '#d4caff',
+  primaryDark: '#5a3db0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -11,6 +13,10 @@ const COLORS = {
   backgroundLight: '#f5f0ff',
   white: '#ffffff',
   modalOverlay: 'rgb(193, 196, 255)',
+  documentHover: '#f0eef9',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 interface User {
@@ -68,12 +74,19 @@ const Dashboard: React.FC = () => {
   }, [navigate]);
   
   const handleAssignedTasksClick = useCallback(() => {
-  navigate('/user/task-page');
-}, [navigate]);
+    navigate('/user/task-page');
+  }, [navigate]);
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem('user');
+    localStorage.removeItem('completed_tests');
+    localStorage.removeItem('test_history');
+    navigate('/');
+  }, [navigate]);
 
   const buttonStyle = {
-    backgroundColor: '#7b61ff',
-    color: 'white',
+    backgroundColor: COLORS.primary,
+    color: COLORS.white,
     border: 'none',
     padding: '12px 20px',
     borderRadius: '10px',
@@ -91,7 +104,7 @@ const Dashboard: React.FC = () => {
 
     return {
       ...buttonStyle,
-      backgroundColor: isHovered ? '#6b50e0' : '#7b61ff', 
+      backgroundColor: isHovered ? COLORS.primaryHover : COLORS.primary, 
       transform: isActive ? 'scale(0.98)' : 'scale(1)', 
     };
   };
@@ -103,23 +116,22 @@ const Dashboard: React.FC = () => {
 
     return {
       padding: '15px 0',
-      borderBottom: '1px solid #eee',
+      borderBottom: `1px solid ${COLORS.borderGray}`,
       width: '100%',
       borderRadius: '10px',
-      backgroundColor: 'white',
-      border: `1px solid ${isHovered ? '#8a2be2' : 'rgba(138, 43, 226, 0.2)'}`,
+      backgroundColor: COLORS.white,
+      border: `1px solid ${isHovered ? COLORS.secondary : COLORS.secondaryLight}`,
       outline: 'none',
       cursor: 'pointer',
       transition: 'transform 0.1s, border-color 0.2s ease',
       margin: '5px 0',
-      color: '#8a2be2',
+      color: COLORS.secondary,
       transform: isActive ? 'scale(0.98)' : 'scale(1)',
     };
   };
 
-
   const materialsBlockStyle = {
-    backgroundColor: 'white',
+    backgroundColor: COLORS.white,
     borderRadius: '10px',
     padding: '15px',
     marginTop: '10px',
@@ -170,18 +182,55 @@ const Dashboard: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center' }}>
           <div style={{ marginRight: '10px', fontWeight: '500' }}>{user.name}</div>
         </div>
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="40"
-          height="40"
-          fill="currentColor"
-          style={{ color: '#7b61ff', cursor: 'pointer' }}
-          viewBox="0 0 16 16"
-          onClick={handleProfileClick}
-        >
-          <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
-          <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
-        </svg>
+        <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
+          <button
+            onClick={handleLogout}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: '8px',
+              transition: 'all 0.2s',
+              color: COLORS.primary,
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = COLORS.documentHover;
+              e.currentTarget.style.transform = 'scale(1.1)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'transparent';
+              e.currentTarget.style.transform = 'scale(1)';
+            }}
+            title="Выйти"
+          >
+            <svg 
+              xmlns="http://www.w3.org/2000/svg" 
+              width="24" 
+              height="24" 
+              fill="currentColor" 
+              viewBox="0 0 16 16"
+            >
+              <path fillRule="evenodd" d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z"/>
+              <path fillRule="evenodd" d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708z"/>
+            </svg>
+          </button>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="40"
+            height="40"
+            fill="currentColor"
+            style={{ color: COLORS.primary, cursor: 'pointer' }}
+            viewBox="0 0 16 16"
+            onClick={handleProfileClick}
+          >
+            <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+            <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
+          </svg>
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
@@ -290,7 +339,7 @@ const Dashboard: React.FC = () => {
                 lineHeight: '1',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#7b61ff';
+                e.currentTarget.style.color = COLORS.primary;
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.color = '#999';
@@ -335,23 +384,23 @@ const Dashboard: React.FC = () => {
               />
             </div>
           </div>
-          
-          <style>
-            {`
-              @keyframes modalFadeIn {
-                from {
-                  opacity: 0;
-                  transform: translate(-50%, -45%);
-                }
-                to {
-                  opacity: 1;
-                  transform: translate(-50%, -50%);
-                }
-              }
-            `}
-          </style>
         </>
       )}
+
+      <style>
+        {`
+          @keyframes modalFadeIn {
+            from {
+              opacity: 0;
+              transform: translate(-50%, -45%);
+            }
+            to {
+              opacity: 1;
+              transform: translate(-50%, -50%);
+            }
+          }
+        `}
+      </style>
     </div>
   );
 };

@@ -12,6 +12,9 @@ const COLORS = {
   white: '#ffffff',
   sidebarBg: '#f8f9ff',
   documentHover: '#f0eef9',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 export interface Document {
@@ -144,7 +147,7 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
               marginTop: '20px',
               padding: '10px 20px',
               backgroundColor: COLORS.primary,
-              color: 'white',
+              color: COLORS.white,
               border: 'none',
               borderRadius: '8px',
               cursor: 'pointer'
@@ -237,7 +240,6 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
               <div style={{ fontWeight: '500', marginBottom: '5px', color: COLORS.primary }}>
                 {doc.title}
               </div>
-              
             </div>
           ))}
         </div>
@@ -262,7 +264,6 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
             alignItems: 'center',
             textAlign: 'center'
           }}>
-           
             <div style={{
               width: '100%',
               flex: 1,

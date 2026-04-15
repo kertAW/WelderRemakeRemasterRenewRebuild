@@ -17,6 +17,9 @@ const COLORS = {
   documentHover: '#f0eef9',
   success: '#28a745',
   error: '#dc3545',
+  danger: '#dc3545',
+  warning: '#ffc107',
+
 } as const;
 
 interface Question {
@@ -37,13 +40,26 @@ interface Test {
 interface TestData {
   id: number;
   testName: string;
+  testId?: string;
   status?: string;
   action?: React.ReactNode;
   correctAnswers?: string;
   errors?: string;
   grade?: string;
   testData?: Test;
-  testId?: string;
+}
+
+interface Question {
+  text: string;
+  options: string[];
+  correctAnswer: number[];
+}
+
+interface Test {
+  id: string;
+  title: string;
+  questions: Question[];
+  createdAt: Date;
 }
 
 interface TestPageProps {
@@ -52,13 +68,15 @@ interface TestPageProps {
 
 const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
   const navigate = useNavigate();
+
   const [activeTab, setActiveTab] = useState<'works' | 'history'>('works');
+
+
   const [worksData, setWorksData] = useState<TestData[]>([]);
   const [historyData, setHistoryData] = useState<TestData[]>([]);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [currentTest, setCurrentTest] = useState<Test | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<number[][]>([]);
-
   const handleBack = () => {
     if (onBack) {
       onBack();
@@ -67,7 +85,6 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
     }
   };
 
-  // Загрузка пройденных тестов из localStorage
   const loadCompletedTests = (): string[] => {
     try {
       const saved = localStorage.getItem('completed_tests');
@@ -76,8 +93,6 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       return [];
     }
   };
-
-  // Сохранение пройденного теста
   const saveCompletedTest = (testId: string) => {
     try {
       const completed = loadCompletedTests();
@@ -119,7 +134,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                 style={{
                   padding: '6px 12px',
                   backgroundColor: COLORS.primary,
-                  color: 'white',
+                  color: COLORS.white,
                   border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer',
@@ -209,8 +224,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       });
       
       const percentage = totalAnswered > 0 ? (correctCount / totalAnswered) * 100 : 0;
-      
-      // Сохраняем результат в историю
+     
       const historyItem = {
         testTitle: currentTest.title,
         testId: currentTest.id,
@@ -226,8 +240,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       let history = savedHistory ? JSON.parse(savedHistory) : [];
       history.unshift(historyItem);
       localStorage.setItem('test_history', JSON.stringify(history));
-      
-      // Сохраняем тест как пройденный
+     
       saveCompletedTest(currentTest.id);
       
       const message = totalAnswered === currentTest.questions.length 
@@ -235,8 +248,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
         : `Тест завершен! Отвечено на ${totalAnswered} из ${currentTest.questions.length} вопросов. Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`;
       
       showGlobalNotification(message, 'success');
-      
-      // Обновляем список тестов (чтобы показать статус "Пройден")
+     
       loadTests();
       loadHistory();
       closeTestModal();
@@ -253,8 +265,168 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
     return selectedAnswers.filter(a => a.length > 0).length;
   };
 
-  if (!isTestModalOpen) {
+  if (isTestModalOpen && currentTest) {
     return (
+      <>
+        {notification && (
+          <div style={{
+            position: 'fixed',
+            top: '20px',
+            right: '20px',
+            backgroundColor: notification.type === 'success' ? COLORS.success : COLORS.danger,
+            color: COLORS.white,
+            padding: '12px 20px',
+            borderRadius: '8px',
+            zIndex: 1000,
+            animation: 'slideIn 0.3s ease'
+          }}>
+            {notification.message}
+          </div>
+        )}
+        
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(129, 83, 214, 0.3)',
+            backdropFilter: 'blur(3px)',
+            zIndex: 999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: COLORS.white,
+              borderRadius: '20px',
+              width: '90%',
+              maxWidth: '800px',
+              maxHeight: '85vh',
+              display: 'flex',
+              flexDirection: 'column',
+              boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
+              fontFamily: 'sans-serif',
+            }}
+          >
+            <div style={{ 
+              padding: '30px 30px 20px 30px',
+              borderBottom: `1px solid ${COLORS.borderGray}`,
+              flexShrink: 0,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center'
+            }}>
+              <h2 style={{ margin: 0, color: COLORS.primary }}>{currentTest.title}</h2>
+              <button
+                onClick={closeTestModal}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '24px',
+                  cursor: 'pointer',
+                  color: COLORS.textGray
+                }}
+              >
+                ×
+              </button>
+            </div>
+            
+            <div style={{ padding: '30px', overflowY: 'auto', flex: 1 }}>
+              {currentTest.questions.map((question, qIndex) => (
+                <div key={qIndex} style={{ marginBottom: '30px' }}>
+                  <h3 style={{ marginBottom: '15px', color: COLORS.textGray }}>
+                    {qIndex + 1}. {question.text}
+                  </h3>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {question.options.map((option, oIndex) => (
+                      <label
+                        key={oIndex}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '10px',
+                          backgroundColor: selectedAnswers[qIndex]?.includes(oIndex) ? COLORS.backgroundLight : 'transparent',
+                          borderRadius: '8px',
+                          cursor: 'pointer'
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedAnswers[qIndex]?.includes(oIndex) || false}
+                          onChange={() => handleAnswerSelect(qIndex, oIndex)}
+                        />
+                        <span>{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            
+            <div style={{ 
+              padding: '20px 30px',
+              borderTop: `1px solid ${COLORS.borderGray}`,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexShrink: 0
+            }}>
+              <div>
+                Отвечено на {getAnsweredCount()} из {currentTest.questions.length} вопросов
+              </div>
+              <button
+                onClick={handleSubmitTest}
+                style={{
+                  padding: '10px 20px',
+                  backgroundColor: COLORS.primary,
+                  color: COLORS.white,
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontSize: '14px'
+                }}
+              >
+                Завершить тест
+              </button>
+            </div>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100vh',
+      width: '100%',
+      fontFamily: 'sans-serif',
+      backgroundColor: '#f5f5f5',
+      padding: '20px',
+      boxSizing: 'border-box'
+    }}>
+      {notification && (
+        <div style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          backgroundColor: notification.type === 'success' ? COLORS.success : COLORS.danger,
+          color: COLORS.white,
+          padding: '12px 20px',
+          borderRadius: '8px',
+          zIndex: 1000,
+          animation: 'slideIn 0.3s ease'
+        }}>
+          {notification.message}
+        </div>
+      )}
+     
       <div style={{
         display: 'flex',
         flexDirection: 'column',
@@ -516,6 +688,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
               fontSize: '13px',
               textAlign: 'center'
             }}>
+
               {currentTest.description}
             </p>
           )}
@@ -659,6 +832,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
             </button>
           </div>
         </div>
+
       </div>
 
       <style>{`

@@ -2,10 +2,13 @@ import React, { useState, useEffect } from 'react';
 
 const COLORS = {
   primary: '#7b61ff',
+  primaryHover: '#6b50e0',
   borderGray: '#e0e0e0',
   backgroundLight: '#f5f0ff',
   textGray: '#666',
   white: '#ffffff',
+  success: '#28a745',
+  danger: '#dc3545',
 } as const;
 
 interface Student {
@@ -94,7 +97,6 @@ const StudentModal: React.FC<StudentModalProps> = ({
     setFormData(prev => ({
       ...prev,
       name: fullName,
-      // login НЕ генерируется автоматически
     }));
   };
 
@@ -256,7 +258,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: '#8153d6',
+          backgroundColor: COLORS.primary,
           opacity: 0.3,
           backdropFilter: 'blur(3px)',
           zIndex: 999,
@@ -318,7 +320,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
         
         <div style={{ marginBottom: '15px' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-            Фамилия <span style={{ color: '#f44336' }}>*</span>
+            Фамилия <span style={{ color: COLORS.danger }}>*</span>
           </label>
           <input
             type="text"
@@ -331,7 +333,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
 
         <div style={{ marginBottom: '15px' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-            Имя <span style={{ color: '#f44336' }}>*</span>
+            Имя <span style={{ color: COLORS.danger }}>*</span>
           </label>
           <input
             type="text"
@@ -357,7 +359,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
         
         <div style={{ marginBottom: '20px', position: 'relative' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-            {isNewGroup ? '✏️ Создать новую группу' : 'Номер группы'} <span style={{ color: '#f44336' }}>*</span>
+            {isNewGroup ? '✏️ Создать новую группу' : 'Номер группы'} <span style={{ color: COLORS.danger }}>*</span>
           </label>
           <input
             type="text"
@@ -438,7 +440,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
 
         <div style={{ marginBottom: '20px' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-            Логин <span style={{ color: '#f44336' }}>*</span>
+            Логин <span style={{ color: COLORS.danger }}>*</span>
           </label>
           <input
             type="text"
@@ -452,7 +454,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
 
         <div style={{ marginBottom: '25px' }}>
           <label style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-            Пароль <span style={{ color: '#f44336' }}>*</span>
+            Пароль <span style={{ color: COLORS.danger }}>*</span>
           </label>
           <div style={{ position: 'relative' }}>
             <input
@@ -535,7 +537,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
               fontFamily: 'inherit',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#6b50e0';
+              e.currentTarget.style.backgroundColor = COLORS.primaryHover;
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.backgroundColor = COLORS.primary;
@@ -556,7 +558,7 @@ const StudentModal: React.FC<StudentModalProps> = ({
             padding: '16px 24px',
             borderRadius: '8px',
             backgroundColor: '#fff',
-            border: `2px solid ${notification.type === 'success' ? '#4CAF50' : '#F44336'}`,
+            border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             fontSize: '16px',
             fontWeight: 500,
