@@ -13,6 +13,9 @@ const COLORS = {
   white: '#ffffff',
   sidebarBg: '#f8f9ff',
   documentHover: '#f0eef9',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 export interface VideoDocument {
@@ -59,7 +62,6 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
           
           const fullPath = (file as any).path || file.webkitRelativePath || file.name;
           
-          // Используем глобальное уведомление
           showGlobalNotification(`Выбран файл: ${fullPath}`, 'success');
           console.log(`Файл ${i + 1}: ${fullPath}`);
           
@@ -201,7 +203,7 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
               marginTop: '20px',
               padding: '10px 20px',
               backgroundColor: COLORS.primary,
-              color: 'white',
+              color: COLORS.white,
               border: 'none',
               borderRadius: '8px',
               cursor: 'pointer'

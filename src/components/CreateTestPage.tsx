@@ -3,6 +3,9 @@ import AddQuestionsPage from '../pages/adminPages/AddQwestionsPage';
 
 const COLORS = {
   primary: '#7b61ff',
+  primaryHover: '#6b50e0',
+  primaryLight: '#d4caff',
+  primaryDark: '#5a3db0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -11,6 +14,7 @@ const COLORS = {
   white: '#ffffff',
   success: '#28a745',
   danger: '#dc3545',
+  warning: '#ffc107',
   correct: '#8a2be2',
   correctBg: 'rgba(138, 43, 226, 0.1)',
 } as const;
@@ -911,7 +915,7 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
             padding: '16px 24px',
             borderRadius: '8px',
             backgroundColor: '#fff',
-            border: `2px solid ${notification.type === 'success' ? '#4CAF50' : '#F44336'}`,
+            border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             fontSize: '16px',
             fontWeight: 500,

@@ -12,6 +12,9 @@ const COLORS = {
   borderGray: '#e0e0e0',
   backgroundLight: '#f5f0ff',
   white: '#ffffff',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 interface Student {
@@ -51,7 +54,6 @@ export interface AssignmentData {
   selectedStudents: Student[];
 }
 
-// Компонент одного ползунка
 const SingleRange: React.FC<{
   min: number;
   max: number;
@@ -472,7 +474,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: '#8153d6',
+          backgroundColor: COLORS.primary,
           opacity: 0.3,
           backdropFilter: 'blur(3px)',
           zIndex: 999,
@@ -561,7 +563,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
 
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-              Выберите тип сварки <span style={{ color: '#f44336' }}>*</span>
+              Выберите тип сварки <span style={{ color: COLORS.danger }}>*</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'row', gap: '10px', flexWrap: 'wrap' }}>
               {[
@@ -603,7 +605,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
 
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-              Выберите режим сварки <span style={{ color: '#f44336' }}>*</span>
+              Выберите режим сварки <span style={{ color: COLORS.danger }}>*</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'row', gap: '10px', flexWrap: 'wrap' }}>
               {['Сварка (Обучение)', 'Сварка (Практика)'].map((mode) => {
@@ -640,7 +642,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
 
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '8px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-              Выберите заготовку <span style={{ color: '#f44336' }}>*</span>
+              Выберите заготовку <span style={{ color: COLORS.danger }}>*</span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'row', gap: '10px', flexWrap: 'wrap' }}>
               {[
@@ -787,7 +789,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
 
           <div style={{ marginBottom: '20px' }}>
             <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-              Выберите студентов для назначения задания <span style={{ color: '#f44336' }}>*</span>
+              Выберите студентов для назначения задания <span style={{ color: COLORS.danger }}>*</span>
             </div>
             
             <div style={{ position: 'relative', marginBottom: '16px' }}>

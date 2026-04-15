@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
+  primaryLight: '#d4caff',
+  primaryDark: '#5a3db0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -12,6 +14,9 @@ const COLORS = {
   white: '#ffffff',
   sidebarBg: '#f8f9ff',
   documentHover: '#f0eef9',
+  success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 type TabType = 'works' | 'history';
@@ -40,7 +45,7 @@ const worksData: TableRow[] = [
         style={{
           padding: '6px 12px',
           backgroundColor: COLORS.primary,
-          color: 'white',
+          color: COLORS.white,
           border: 'none',
           borderRadius: '6px',
           cursor: 'pointer',
@@ -50,7 +55,7 @@ const worksData: TableRow[] = [
         onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.primaryHover}
         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.primary}
       >
-        Редактировать
+        Пройти
       </button>
     )
   },
@@ -190,7 +195,6 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
         </div>
       </div>
 
-      {/* Таблица для хранения заданий*/}
       <div style={{
         flex: 1,
         backgroundColor: COLORS.white,
@@ -223,7 +227,7 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
                   {col}
                 </th>
               ))}
-            </tr>
+             </tr>
           </thead>
           <tbody>
             {currentData.map((row) => (
@@ -256,4 +260,3 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
 };
 
 export default StudentWorksHistory;
-

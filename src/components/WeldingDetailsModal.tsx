@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 const COLORS = {
   primary: '#7b61ff',
+  primaryHover: '#6b50e0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -9,6 +10,8 @@ const COLORS = {
   backgroundLight: '#f5f0ff',
   white: '#ffffff',
   success: '#28a745',
+  danger: '#dc3545',
+  warning: '#ffc107',
 } as const;
 
 interface ChartDataPoint {
@@ -116,9 +119,9 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
 
   const getStatusColor = (status: number): string => {
     switch (status) {
-      case 0: return '#f57c00';
+      case 0: return COLORS.warning;
       case 1: return COLORS.primary;
-      case 2: return '#28a745';
+      case 2: return COLORS.success;
       default: return COLORS.textGray;
     }
   };
@@ -203,10 +206,10 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
 
   const getChartColor = (): string => {
     switch (chartType) {
-      case 'angleOX': return '#7b61ff';
-      case 'angleOZ': return '#8a2be2';
-      case 'arcLength': return '#f57c00';
-      case 'velocity': return '#28a745';
+      case 'angleOX': return COLORS.primary;
+      case 'angleOZ': return COLORS.secondary;
+      case 'arcLength': return COLORS.warning;
+      case 'velocity': return COLORS.success;
       default: return COLORS.primary;
     }
   };
@@ -292,7 +295,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             overflow: 'hidden',
           }}
         >
-          {/* Заголовок */}
           <div
             style={{
               padding: '16px 20px',
@@ -337,7 +339,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             </button>
           </div>
 
-          {/* Табы */}
           <div
             style={{
               display: 'flex',
@@ -381,7 +382,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             </button>
           </div>
 
-          {/* Контент */}
           <div
             style={{
               flex: 1,
@@ -468,7 +468,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                         {item.label}
                       </div>
                       <div>
-                        <span style={{ fontSize: '14px', color: item.isWarning ? '#dc3545' : COLORS.primary }}>
+                        <span style={{ fontSize: '14px', color: item.isWarning ? COLORS.danger : COLORS.primary }}>
                           {item.value}
                         </span>
                         {item.range && (
@@ -479,13 +479,12 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                       </div>
                       {item.isWarning && (
                         <div style={{ marginTop: '4px' }}>
-                          <span style={{ fontSize: '10px', color: '#dc3545' }}>⚠️ Выход за пределы</span>
+                          <span style={{ fontSize: '10px', color: COLORS.danger }}>⚠️ Выход за пределы</span>
                         </div>
                       )}
                     </div>
                   ))}
 
-                  {/* Блок оценки */}
                   <div
                     style={{
                       border: `1px solid ${COLORS.primary}`,
@@ -526,7 +525,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
 
             {activeTab === 'charts' && (
               <div style={{ width: '100%' }}>
-                {/* Кнопки выбора графика */}
                 <div
                   style={{
                     display: 'flex',
@@ -581,10 +579,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
 
                 {chartData.length > 0 ? (
                   <>
-                    {/* Обёртка: фиксированная ось Y + скроллируемый график */}
                     <div style={{ display: 'flex', marginBottom: '16px' }}>
-
-                      {/* Фиксированная ось Y — не скроллируется */}
                       <div
                         style={{
                           width: '36px',
@@ -607,7 +602,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                         ))}
                       </div>
 
-                      {/* Скроллируемая область графика */}
                       <div
                         style={{
                           flex: 1,
@@ -619,7 +613,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                         className="horizontal-scroll"
                       >
                         <div style={{ minWidth: `${chartWidth}px` }}>
-                          {/* Область графика */}
                           <div
                             style={{
                               position: 'relative',
@@ -655,7 +648,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                             </svg>
                           </div>
 
-                          {/* Ось X */}
                           <div
                             style={{
                               display: 'flex',
@@ -683,8 +675,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                     >
                       <span>Время, с</span>
                     </div>
-
-                    
                   </>
                 ) : (
                   <div
@@ -734,7 +724,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
         </div>
       </div>
 
-      {/* Уведомление */}
       {notification && (
         <div
           style={{
@@ -745,7 +734,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             padding: '16px 24px',
             borderRadius: '8px',
             backgroundColor: '#fff',
-            border: `2px solid ${notification.type === 'success' ? '#4CAF50' : '#F44336'}`,
+            border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
             boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
             fontSize: '16px',
             fontWeight: 500,
