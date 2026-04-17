@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { showGlobalNotification } from '../../App';
 
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
+  primaryLight: '#d4caff',
+  primaryDark: '#5a3db0',
   secondary: '#8a2be2',
   secondaryLight: 'rgba(138, 43, 226, 0.2)',
   textGray: '#666',
@@ -13,11 +16,25 @@ const COLORS = {
   sidebarBg: '#f8f9ff',
   documentHover: '#f0eef9',
   success: '#28a745',
+  error: '#dc3545',
   danger: '#dc3545',
   warning: '#ffc107',
 } as const;
 
-type TabType = 'works' | 'history';
+interface Question {
+  id: number;
+  text: string;
+  options: string[];
+  correctAnswer: number[];
+}
+
+interface Test {
+  id: string;
+  title: string;
+  description?: string;
+  questions: Question[];
+  createdAt: Date;
+}
 
 interface TestData {
   id: number;
@@ -31,37 +48,19 @@ interface TestData {
   testData?: Test;
 }
 
-interface Question {
-  text: string;
-  options: string[];
-  correctAnswer: number[];
-}
-
-interface Test {
-  id: string;
-  title: string;
-  questions: Question[];
-  createdAt: Date;
-}
-
 interface TestPageProps {
   onBack?: () => void;
 }
 
 const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<TabType>('works');
+  const [activeTab, setActiveTab] = useState<'works' | 'history'>('works');
   const [worksData, setWorksData] = useState<TestData[]>([]);
   const [historyData, setHistoryData] = useState<TestData[]>([]);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [currentTest, setCurrentTest] = useState<Test | null>(null);
   const [selectedAnswers, setSelectedAnswers] = useState<number[][]>([]);
-  const [notification, setNotification] = useState<{ message: string; type: string } | null>(null);
-
-  const showGlobalNotification = (message: string, type: string) => {
-    setNotification({ message, type });
-    setTimeout(() => setNotification(null), 3000);
-  };
+  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const handleBack = () => {
     if (onBack) {
@@ -117,6 +116,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
             status: isCompleted ? 'Пройден' : 'Не начат',
             action: isCompleted ? null : (
               <button
+                key={test.id}
                 onClick={() => openTestModal(test)}
                 style={{
                   padding: '6px 12px',
@@ -211,7 +211,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       });
       
       const percentage = totalAnswered > 0 ? (correctCount / totalAnswered) * 100 : 0;
-      
+     
       const historyItem = {
         testTitle: currentTest.title,
         testId: currentTest.id,
@@ -227,7 +227,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       let history = savedHistory ? JSON.parse(savedHistory) : [];
       history.unshift(historyItem);
       localStorage.setItem('test_history', JSON.stringify(history));
-      
+     
       saveCompletedTest(currentTest.id);
       
       const message = totalAnswered === currentTest.questions.length 
@@ -235,7 +235,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
         : `Тест завершен! Отвечено на ${totalAnswered} из ${currentTest.questions.length} вопросов. Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`;
       
       showGlobalNotification(message, 'success');
-      
+     
       loadTests();
       loadHistory();
       closeTestModal();
@@ -252,130 +252,206 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
     return selectedAnswers.filter(a => a.length > 0).length;
   };
 
+  // Render test modal
   if (isTestModalOpen && currentTest) {
     return (
-      <>
-        {notification && (
-          <div style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            backgroundColor: notification.type === 'success' ? COLORS.success : COLORS.danger,
-            color: COLORS.white,
-            padding: '12px 20px',
-            borderRadius: '8px',
-            zIndex: 1000,
-            animation: 'slideIn 0.3s ease'
-          }}>
-            {notification.message}
-          </div>
-        )}
-        
+      <div
+        style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(129, 83, 214, 0.3)',
+          backdropFilter: 'blur(3px)',
+          zIndex: 999,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
         <div
           style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(129, 83, 214, 0.3)',
-            backdropFilter: 'blur(3px)',
-            zIndex: 999,
+            backgroundColor: COLORS.white,
+            borderRadius: '20px',
+            width: '90%',
+            maxWidth: '800px',
+            maxHeight: '85vh',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
+            flexDirection: 'column',
+            boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
+            animation: 'modalFadeIn 0.3s ease',
+            fontFamily: 'sans-serif',
           }}
         >
+          <div style={{ 
+            padding: '30px 30px 20px 30px',
+            borderBottom: `1px solid ${COLORS.borderGray}`,
+            flexShrink: 0,
+          }}>
+            <h2 style={{ 
+              margin: 0, 
+              color: '#666', 
+              fontSize: '18px', 
+              fontWeight: '400',
+              textAlign: 'center'
+            }}>
+              {currentTest?.title}
+            </h2>
+            {currentTest?.description && (
+              <p style={{ 
+                margin: '10px 0 0 0', 
+                color: COLORS.textGray, 
+                fontSize: '13px',
+                textAlign: 'center'
+              }}>
+                {currentTest.description}
+              </p>
+            )}
+          </div>
+
           <div
             style={{
-              backgroundColor: COLORS.white,
-              borderRadius: '20px',
-              width: '90%',
-              maxWidth: '800px',
-              maxHeight: '85vh',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 10px 40px rgba(0,0,0,0.2)',
-              fontFamily: 'sans-serif',
+              flex: 1,
+              overflowY: 'auto',
+              padding: '20px 30px',
+              scrollbarWidth: 'none',
+              msOverflowStyle: 'none',
             }}
+            className="hide-scrollbar"
           >
-            <div style={{ 
-              padding: '30px 30px 20px 30px',
-              borderBottom: `1px solid ${COLORS.borderGray}`,
-              flexShrink: 0,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
+            <style>
+              {`
+                .hide-scrollbar::-webkit-scrollbar {
+                  display: none;
+                }
+                @keyframes modalFadeIn {
+                  from {
+                    opacity: 0;
+                    transform: translateY(-20px);
+                  }
+                  to {
+                    opacity: 1;
+                    transform: translateY(0);
+                  }
+                }
+              `}
+            </style>
+
+            <div style={{
+              marginBottom: '20px',
+              padding: '10px',
+              backgroundColor: COLORS.backgroundLight,
+              borderRadius: '8px',
+              textAlign: 'center',
+              position: 'sticky',
+              top: 0,
+              zIndex: 5
             }}>
-              <h2 style={{ margin: 0, color: COLORS.primary }}>{currentTest.title}</h2>
-              <button
-                onClick={closeTestModal}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  fontSize: '24px',
-                  cursor: 'pointer',
-                  color: COLORS.textGray
+              <span style={{ fontSize: '14px', color: COLORS.textGray }}>
+                Отвечено на вопросов: {getAnsweredCount()} из {currentTest?.questions.length}
+              </span>
+            </div>
+
+            {currentTest?.questions.map((question, qIndex) => (
+              <div 
+                key={qIndex} 
+                style={{ 
+                  marginBottom: '30px',
+                  padding: '20px',
+                  backgroundColor: selectedAnswers[qIndex]?.length > 0 ? COLORS.backgroundLight : COLORS.white,
+                  borderRadius: '12px',
+                  border: `1px solid ${selectedAnswers[qIndex]?.length > 0 ? COLORS.primary : COLORS.borderGray}`,
+                  transition: 'all 0.2s ease'
                 }}
               >
-                ×
-              </button>
-            </div>
-            
-            <div style={{ padding: '30px', overflowY: 'auto', flex: 1 }}>
-              {currentTest.questions.map((question, qIndex) => (
-                <div key={qIndex} style={{ marginBottom: '30px' }}>
-                  <h3 style={{ marginBottom: '15px', color: COLORS.textGray }}>
-                    {qIndex + 1}. {question.text}
-                  </h3>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    {question.options.map((option, oIndex) => (
+                <h3 style={{
+                  fontSize: '15px',
+                  fontWeight: '600',
+                  color: '#333',
+                  marginBottom: '15px'
+                }}>
+                  {qIndex + 1}. {question.text}
+                </h3>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {question.options.map((option, optIndex) => {
+                    const isChecked = selectedAnswers[qIndex]?.includes(optIndex) || false;
+                    return (
                       <label
-                        key={oIndex}
+                        key={optIndex}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '10px',
+                          gap: '12px',
                           padding: '10px',
-                          backgroundColor: selectedAnswers[qIndex]?.includes(oIndex) ? COLORS.backgroundLight : 'transparent',
                           borderRadius: '8px',
-                          cursor: 'pointer'
+                          border: `1px solid ${isChecked ? COLORS.primary : COLORS.borderGray}`,
+                          backgroundColor: isChecked ? COLORS.backgroundLight : 'transparent',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!isChecked) {
+                            e.currentTarget.style.backgroundColor = COLORS.documentHover;
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!isChecked) {
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                          }
                         }}
                       >
                         <input
                           type="checkbox"
-                          checked={selectedAnswers[qIndex]?.includes(oIndex) || false}
-                          onChange={() => handleAnswerSelect(qIndex, oIndex)}
+                          checked={isChecked}
+                          onChange={() => handleAnswerSelect(qIndex, optIndex)}
+                          style={{
+                            width: '16px',
+                            height: '16px',
+                            cursor: 'pointer',
+                            accentColor: COLORS.primary
+                          }}
                         />
-                        <span>{option}</span>
+                        <span style={{ fontSize: '14px', color: '#333', flex: 1 }}>{option}</span>
                       </label>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              ))}
-            </div>
-            
-            <div style={{ 
+              </div>
+            ))}
+          </div>
+
+          <div
+            style={{
               padding: '20px 30px',
               borderTop: `1px solid ${COLORS.borderGray}`,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexShrink: 0
-            }}>
-              <div>
-                Отвечено на {getAnsweredCount()} из {currentTest.questions.length} вопросов
-              </div>
+              flexShrink: 0,
+              backgroundColor: COLORS.white,
+              borderRadius: '0 0 20px 20px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '12px' }}>
               <button
                 onClick={handleSubmitTest}
                 style={{
-                  padding: '10px 20px',
-                  backgroundColor: COLORS.primary,
+                  padding: '10px 32px',
+                  backgroundColor: COLORS.primaryDark,
                   color: COLORS.white,
                   border: 'none',
                   borderRadius: '8px',
                   cursor: 'pointer',
-                  fontSize: '14px'
+                  fontSize: '14px',
+                  fontWeight: '600',
+                  transition: 'all 0.2s ease'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#4a3090';
+                  e.currentTarget.style.transform = 'translateY(-1px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = COLORS.primaryDark;
+                  e.currentTarget.style.transform = 'translateY(0)';
                 }}
               >
                 Завершить тест
@@ -383,10 +459,11 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
             </div>
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
+  // Main page render
   return (
     <div style={{
       display: 'flex',
@@ -398,22 +475,6 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       padding: '20px',
       boxSizing: 'border-box'
     }}>
-      {notification && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          right: '20px',
-          backgroundColor: notification.type === 'success' ? COLORS.success : COLORS.danger,
-          color: COLORS.white,
-          padding: '12px 20px',
-          borderRadius: '8px',
-          zIndex: 1000,
-          animation: 'slideIn 0.3s ease'
-        }}>
-          {notification.message}
-        </div>
-      )}
-      
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -460,16 +521,6 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
               transition: 'all 0.2s',
               boxShadow: activeTab === 'works' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none'
             }}
-            onMouseEnter={(e) => {
-              if (activeTab !== 'works') {
-                e.currentTarget.style.backgroundColor = COLORS.documentHover;
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (activeTab !== 'works') {
-                e.currentTarget.style.backgroundColor = COLORS.white;
-              }
-            }}
           >
             Работы студента
           </button>
@@ -486,16 +537,6 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
               color: activeTab === 'history' ? COLORS.white : COLORS.textGray,
               transition: 'all 0.2s',
               boxShadow: activeTab === 'history' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none'
-            }}
-            onMouseEnter={(e) => {
-              if (activeTab !== 'history') {
-                e.currentTarget.style.backgroundColor = COLORS.documentHover;
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (activeTab !== 'history') {
-                e.currentTarget.style.backgroundColor = COLORS.white;
-              }
             }}
           >
             История
@@ -566,21 +607,21 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                       e.currentTarget.style.backgroundColor = 'transparent';
                     }}
                   >
-                    <td style={{ padding: '12px', color: COLORS.textGray }}>{test.testName}</td>
+                    <td style={{ padding: '12px', color: COLORS.textGray }}>
+                      {test.testName}
+                    </td>
                     <td style={{ padding: '12px' }}>
-                      {test.status && (
-                        <span style={{
-                          display: 'inline-block',
-                          padding: '2px 8px',
-                          borderRadius: '12px',
-                          fontSize: '11px',
-                          fontWeight: '500',
-                          backgroundColor: test.status === 'Пройден' ? '#e8f5e9' : '#fff3e0',
-                          color: test.status === 'Пройден' ? COLORS.success : COLORS.warning
-                        }}>
-                          {test.status}
-                        </span>
-                      )}
+                      <span style={{
+                        display: 'inline-block',
+                        padding: '2px 8px',
+                        borderRadius: '12px',
+                        fontSize: '11px',
+                        fontWeight: '500',
+                        backgroundColor: test.status === 'Пройден' ? '#e8f5e9' : '#fff3e0',
+                        color: test.status === 'Пройден' ? COLORS.success : '#f57c00'
+                      }}>
+                        {test.status}
+                      </span>
                     </td>
                     <td style={{ padding: '12px' }}>{test.action}</td>
                   </tr>

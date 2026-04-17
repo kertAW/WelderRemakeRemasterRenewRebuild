@@ -41,7 +41,7 @@ const worksData: TableRow[] = [
     col5: 'На проверке', 
     col6: (
       <button
-        onClick={() => console.log('Редактировать задание')}
+        onClick={() => console.log('Просмотреть')}
         style={{
           padding: '6px 12px',
           backgroundColor: COLORS.primary,
