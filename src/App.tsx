@@ -21,6 +21,7 @@ export const showGlobalNotification = (message: string, type: 'success' | 'error
   }
 };
 
+
 const GlobalErrorHandler: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
@@ -80,6 +81,18 @@ const GlobalErrorHandler: React.FC<{ children: React.ReactNode }> = ({ children 
 };
 
 function App() {
+  useEffect(() => {
+    const disableContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      return false;
+    };
+    
+    document.addEventListener('contextmenu', disableContextMenu);
+    
+    return () => {
+      document.removeEventListener('contextmenu', disableContextMenu);
+    };
+  }, []);
   return (
     <Router>
       <GlobalErrorHandler>
@@ -97,6 +110,7 @@ function App() {
       </GlobalErrorHandler>
     </Router>
   );
+   
 }
 
 export default App;

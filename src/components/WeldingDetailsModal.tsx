@@ -316,7 +316,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
               )}
               {studentName && (
                 <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: COLORS.textGray }}>
-                  Студент: {studentName}
+                  Обучающийся: {studentName}
                 </p>
               )}
             </div>

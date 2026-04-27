@@ -183,10 +183,7 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
           alignItems: 'center',
           flexShrink: 0
         }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
-            PDF Документы ({documents.length})
-          </h2>
-          <button
+           <button
             onClick={handleBack}
             style={{
               background: 'none',
@@ -207,6 +204,10 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
           >
             ←
           </button>
+          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
+            PDF Документы ({documents.length})
+          </h2>
+         
         </div>
         
         <div style={{

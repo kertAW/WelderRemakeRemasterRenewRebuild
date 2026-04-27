@@ -155,7 +155,9 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
           testName: item.testTitle,
           correctAnswers: `${item.correct}/${item.totalAnswered}`,
           errors: `${item.totalAnswered - item.correct}`,
-          grade: `${Math.round((item.correct / item.totalAnswered) * 100)}%`
+          grade: item.totalAnswered > 0 
+            ? `${Math.round((item.correct / item.totalAnswered) * 100)}%` 
+            : '0%'
         }));
         setHistoryData(historyTests);
       }
@@ -209,8 +211,8 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
           }
         }
       });
-      
-      const percentage = totalAnswered > 0 ? (correctCount / totalAnswered) * 100 : 0;
+
+      const percentage = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
      
       const historyItem = {
         testTitle: currentTest.title,
@@ -230,9 +232,14 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
      
       saveCompletedTest(currentTest.id);
       
-      const message = totalAnswered === currentTest.questions.length 
-        ? `Тест завершен! Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`
-        : `Тест завершен! Отвечено на ${totalAnswered} из ${currentTest.questions.length} вопросов. Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`;
+      let message;
+      if (totalAnswered === 0) {
+        message = `Тест завершен! Вы не ответили ни на один вопрос. Результат: 0%`;
+      } else if (totalAnswered === currentTest.questions.length) {
+        message = `Тест завершен! Результат: ${correctCount}/${totalAnswered} (${percentage}%)`;
+      } else {
+        message = `Тест завершен! Отвечено на ${totalAnswered} из ${currentTest.questions.length} вопросов. Результат: ${correctCount}/${totalAnswered} (${percentage}%)`;
+      }
       
       showGlobalNotification(message, 'success');
      
@@ -252,7 +259,6 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
     return selectedAnswers.filter(a => a.length > 0).length;
   };
 
-  // Render test modal
   if (isTestModalOpen && currentTest) {
     return (
       <div
@@ -462,8 +468,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       </div>
     );
   }
-
-  // Main page render
+  
   return (
     <div style={{
       display: 'flex',
@@ -522,7 +527,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
               boxShadow: activeTab === 'works' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none'
             }}
           >
-            Работы студента
+            Работы обучающегося
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -647,6 +652,20 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                   </tr>
                 ))
             }
+            {activeTab === 'works' && worksData.length === 0 && (
+              <tr>
+                <td colSpan={3} style={{ padding: '40px', textAlign: 'center', color: COLORS.textGray }}>
+                  Нет доступных тестов
+                </td>
+              </tr>
+            )}
+            {activeTab === 'history' && historyData.length === 0 && (
+              <tr>
+                <td colSpan={4} style={{ padding: '40px', textAlign: 'center', color: COLORS.textGray }}>
+                  История прохождений пуста
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

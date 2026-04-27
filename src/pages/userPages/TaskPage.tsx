@@ -163,7 +163,7 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
               }
             }}
           >
-            Работы студента
+            Работы обучающегося
           </button>
           <button
             onClick={() => setActiveTab('history')}

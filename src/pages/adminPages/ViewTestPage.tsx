@@ -528,7 +528,6 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
           )}
         </div>
 
-        {/* Список тестов */}
         <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
           {filteredTests.length === 0 ? (
             <div style={{

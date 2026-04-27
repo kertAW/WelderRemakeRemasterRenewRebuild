@@ -241,9 +241,6 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
           alignItems: 'center',
           flexShrink: 0
         }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
-            Видео ({documents.length})
-          </h2>
           <button
             onClick={handleBack}
             style={{
@@ -261,6 +258,9 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
           >
             ←
           </button>
+          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
+            Видео ({documents.length})
+          </h2>
         </div>
         
         <div style={{
