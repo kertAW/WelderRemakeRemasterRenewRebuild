@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 
+
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
@@ -71,7 +72,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'params' | 'charts'>('params');
   const [chartType, setChartType] = useState<'angleOX' | 'angleOZ' | 'arcLength' | 'velocity'>('angleOX');
-  const [grade, setGrade] = useState<string>(currentGrade);
+  const [inputGrade, setInputGrade] = useState<string>(currentGrade);
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const showNotification = (message: string, type: 'success' | 'error') => {
@@ -83,25 +84,36 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
 
   if (!isOpen || !data) return null;
 
-  const handleGradeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newGrade = e.target.value;
-    setGrade(newGrade);
-    if (onGradeChange) {
-      onGradeChange(newGrade);
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    if (value === '' || /^[0-9]*$/.test(value)) {
+      if (value === '' || (parseInt(value) >= 1 && parseInt(value) <= 5)) {
+        setInputGrade(value);
+      }
     }
   };
 
   const handleApprove = () => {
-    if (!grade || grade.trim() === '') {
+    if (!inputGrade || inputGrade.trim() === '') {
       showNotification('Пожалуйста, укажите оценку', 'error');
       return;
     }
     
-    if (onApprove) {
-      onApprove(data.WeldingTaskId, grade);
+    const gradeNum = parseInt(inputGrade);
+    if (gradeNum < 1 || gradeNum > 5) {
+      showNotification('Оценка должна быть от 1 до 5', 'error');
+      return;
     }
     
-    showNotification(`Работа утверждена! Оценка: ${grade}`, 'success');
+    if (onGradeChange) {
+      onGradeChange(inputGrade);
+    }
+    
+    if (onApprove) {
+      onApprove(data.WeldingTaskId, inputGrade);
+    }
+    
+    showNotification(`Работа утверждена! Оценка: ${inputGrade}`, 'success');
     
     setTimeout(() => {
       onClose();
@@ -194,16 +206,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
     }
   };
 
-  const getChartUnit = (): string => {
-    switch (chartType) {
-      case 'angleOX': return '°';
-      case 'angleOZ': return '°';
-      case 'arcLength': return 'мм';
-      case 'velocity': return 'мм/с';
-      default: return '';
-    }
-  };
-
   const getChartColor = (): string => {
     switch (chartType) {
       case 'angleOX': return COLORS.primary;
@@ -212,12 +214,6 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
       case 'velocity': return COLORS.success;
       default: return COLORS.primary;
     }
-  };
-
-  const getCurrentValue = (): number => {
-    const chartData = getChartData();
-    if (chartData.length === 0) return 0;
-    return chartData[chartData.length - 1]?.value || 0;
   };
 
   const getMaxValue = (): number => {
@@ -277,6 +273,10 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          MozUserSelect: 'none',
+          msUserSelect: 'none',
         }}
       >
         <div
@@ -316,7 +316,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
               )}
               {studentName && (
                 <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: COLORS.textGray }}>
-                  Студент: {studentName}
+                  Обучающийся: {studentName}
                 </p>
               )}
             </div>
@@ -468,7 +468,14 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                         {item.label}
                       </div>
                       <div>
-                        <span style={{ fontSize: '14px', color: item.isWarning ? COLORS.danger : COLORS.primary }}>
+                        <span style={{ 
+                          fontSize: '14px', 
+                          color: item.isWarning ? COLORS.danger : COLORS.primary,
+                          userSelect: 'text',
+                          WebkitUserSelect: 'text',
+                          MozUserSelect: 'text',
+                          msUserSelect: 'text',
+                        }}>
                           {item.value}
                         </span>
                         {item.range && (
@@ -501,8 +508,9 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                     </div>
                     <input
                       type="text"
-                      value={grade}
-                      onChange={handleGradeChange}
+                      value={inputGrade}
+                      onChange={handleInputChange}
+                      maxLength={1}
                       style={{
                         width: '100%',
                         padding: '8px 12px',
@@ -516,6 +524,10 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                         outline: 'none',
                         boxSizing: 'border-box',
                         textAlign: 'center',
+                        userSelect: 'text',
+                        WebkitUserSelect: 'text',
+                        MozUserSelect: 'text',
+                        msUserSelect: 'text',
                       }}
                     />
                   </div>
@@ -728,24 +740,29 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
         <div
           style={{
             position: 'fixed',
-            top: '20px',
-            right: '20px',
-            zIndex: 10000,
-            padding: '16px 24px',
+            top: '16px',
+            right: '16px',
+            zIndex: 10001,
+            padding: '12px 20px',
             borderRadius: '8px',
             backgroundColor: '#fff',
             border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-            fontSize: '16px',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            fontSize: '14px',
             fontWeight: 500,
             color: '#333',
             maxWidth: '300px',
             lineHeight: '1.4',
             fontFamily: 'sans-serif',
-            animation: 'slideIn 0.3s ease',
+            animation: 'slideDown 0.3s ease',
           }}
         >
-          {notification.message}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '18px' }}>
+              {notification.type === 'success' ? '✓' : '✕'}
+            </span>
+            <span>{notification.message}</span>
+          </div>
         </div>
       )}
 
@@ -755,13 +772,13 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             from { opacity: 0; transform: scale(0.95); }
             to   { opacity: 1; transform: scale(1); }
           }
-          @keyframes slideIn {
+          @keyframes slideDown {
             from {
-              transform: translateX(100%);
+              transform: translateY(-100%);
               opacity: 0;
             }
             to {
-              transform: translateX(0);
+              transform: translateY(0);
               opacity: 1;
             }
           }
@@ -772,6 +789,13 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
           .horizontal-scroll::-webkit-scrollbar-thumb { background: ${COLORS.primary}; border-radius: 10px; }
           .horizontal-scroll::-webkit-scrollbar-thumb:hover { background: ${COLORS.secondary}; }
           .horizontal-scroll { scrollbar-width: thin; scrollbar-color: ${COLORS.primary} ${COLORS.secondaryLight}; }
+          
+          * {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+          }
         `}
       </style>
     </>

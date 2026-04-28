@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { showGlobalNotification } from '../App';
+
 
 const COLORS = {
   primary: '#7b61ff',
@@ -54,124 +54,7 @@ export interface AssignmentData {
   selectedStudents: Student[];
 }
 
-const SingleRange: React.FC<{
-  min: number;
-  max: number;
-  value: number;
-  onChange: (value: number) => void;
-  step?: number;
-  disabled?: boolean;
-  label?: string;
-}> = ({ min, max, value, onChange, step = 1, disabled = false, label }) => {
-  const [isDragging, setIsDragging] = useState(false);
-  const sliderRef = useRef<HTMLDivElement>(null);
-
-  const percentage = ((value - min) / (max - min)) * 100;
-
-  const handleMouseDown = () => {
-    if (disabled) return;
-    setIsDragging(true);
-  };
-
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isDragging || !sliderRef.current || disabled) return;
-    
-    const rect = sliderRef.current.getBoundingClientRect();
-    const x = Math.min(Math.max(0, e.clientX - rect.left), rect.width);
-    let newValue = min + (x / rect.width) * (max - min);
-    
-    const steppedValue = Math.round(newValue / step) * step;
-    let finalValue = Math.min(max, Math.max(min, steppedValue));
-    
-    onChange(finalValue);
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  useEffect(() => {
-    if (isDragging) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-    }
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isDragging]);
-
-  return (
-    <div style={{ flex: 1 }}>
-      {label && (
-        <div style={{ marginBottom: '6px', fontSize: '11px', color: '#999', fontWeight: '500' }}>
-          {label}
-        </div>
-      )}
-      <div style={{ textAlign: 'center', marginBottom: '4px' }}>
-        <span style={{ fontSize: '13px', fontWeight: '700', color: COLORS.primary }}>{value}</span>
-      </div>
-      <div
-        ref={sliderRef}
-        style={{
-          position: 'relative',
-          height: '8px',
-          backgroundColor: '#e0e0e0',
-          borderRadius: '4px',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          opacity: disabled ? 0.5 : 1,
-        }}
-        onMouseDown={handleMouseDown}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            height: '100%',
-            width: `${percentage}%`,
-            backgroundColor: COLORS.primary,
-            borderRadius: '4px',
-            transition: isDragging ? 'none' : 'width 0.1s ease',
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            left: `${percentage}%`,
-            top: '50%',
-            transform: 'translate(-50%, -50%)',
-            width: '16px',
-            height: '16px',
-            backgroundColor: COLORS.primary,
-            borderRadius: '50%',
-            cursor: disabled ? 'not-allowed' : 'pointer',
-            boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-            transition: isDragging ? 'none' : 'left 0.1s ease',
-          }}
-          onMouseEnter={(e) => {
-            if (!disabled) {
-              e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1.2)';
-              e.currentTarget.style.backgroundColor = COLORS.primaryHover;
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!disabled) {
-              e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1)';
-              e.currentTarget.style.backgroundColor = COLORS.primary;
-            }
-          }}
-        />
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '4px' }}>
-        <span style={{ fontSize: '10px', color: '#999' }}>{min}</span>
-        <span style={{ fontSize: '10px', color: '#999' }}>{max}</span>
-      </div>
-    </div>
-  );
-};
-
-const RangePair: React.FC<{
+const DualRangeSlider: React.FC<{
   label: string;
   minValue: number;
   maxValue: number;
@@ -180,31 +63,307 @@ const RangePair: React.FC<{
   overallMin: number;
   overallMax: number;
   step?: number;
-}> = ({ label, minValue, maxValue, onMinChange, onMaxChange, overallMin, overallMax, step = 1 }) => {
+  disabled?: boolean;
+}> = ({ label, minValue, maxValue, onMinChange, onMaxChange, overallMin, overallMax, step = 1, disabled = false }) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [dragging, setDragging] = useState<'min' | 'max' | null>(null);
+
+  const getPercent = (value: number) => {
+    return ((value - overallMin) / (overallMax - overallMin)) * 100;
+  };
+
+  const minPercent = getPercent(minValue);
+  const maxPercent = getPercent(maxValue);
+
+  const handleMouseDown = (handle: 'min' | 'max') => (e: React.MouseEvent) => {
+    if (disabled) return;
+    e.preventDefault();
+    setDragging(handle);
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (!dragging || !trackRef.current || disabled) return;
+
+    const rect = trackRef.current.getBoundingClientRect();
+    let x = e.clientX - rect.left;
+    x = Math.max(0, Math.min(x, rect.width));
+    const percent = x / rect.width;
+    let rawValue = overallMin + percent * (overallMax - overallMin);
+    let steppedValue = Math.round(rawValue / step) * step;
+    let finalValue = Math.min(overallMax, Math.max(overallMin, steppedValue));
+
+    if (dragging === 'min') {
+      if (finalValue < maxValue) {
+        onMinChange(finalValue);
+      }
+    } else if (dragging === 'max') {
+      if (finalValue > minValue) {
+        onMaxChange(finalValue);
+      }
+    }
+  };
+
+  const handleMouseUp = () => {
+    setDragging(null);
+  };
+
+  useEffect(() => {
+    if (dragging) {
+      window.addEventListener('mousemove', handleMouseMove);
+      window.addEventListener('mouseup', handleMouseUp);
+      return () => {
+        window.removeEventListener('mousemove', handleMouseMove);
+        window.removeEventListener('mouseup', handleMouseUp);
+      };
+    }
+  }, [dragging, minValue, maxValue, disabled]);
+
+  const handleTouchStart = (handle: 'min' | 'max') => (e: React.TouchEvent) => {
+    if (disabled) return;
+    e.preventDefault();
+    setDragging(handle);
+  };
+
+  const handleTouchMove = (e: TouchEvent) => {
+    if (!dragging || !trackRef.current || !e.touches[0] || disabled) return;
+
+    const rect = trackRef.current.getBoundingClientRect();
+    let x = e.touches[0].clientX - rect.left;
+    x = Math.max(0, Math.min(x, rect.width));
+    const percent = x / rect.width;
+    let rawValue = overallMin + percent * (overallMax - overallMin);
+    let steppedValue = Math.round(rawValue / step) * step;
+    let finalValue = Math.min(overallMax, Math.max(overallMin, steppedValue));
+
+    if (dragging === 'min') {
+      if (finalValue < maxValue) {
+        onMinChange(finalValue);
+      }
+    } else if (dragging === 'max') {
+      if (finalValue > minValue) {
+        onMaxChange(finalValue);
+      }
+    }
+  };
+
+  const handleTouchEnd = () => {
+    setDragging(null);
+  };
+
+  useEffect(() => {
+    if (dragging) {
+      window.addEventListener('touchmove', handleTouchMove, { passive: false });
+      window.addEventListener('touchend', handleTouchEnd);
+      return () => {
+        window.removeEventListener('touchmove', handleTouchMove);
+        window.removeEventListener('touchend', handleTouchEnd);
+      };
+    }
+  }, [dragging, minValue, maxValue, disabled]);
+
+  const handleTrackClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    if (e.target === trackRef.current) {
+      const rect = trackRef.current.getBoundingClientRect();
+      let x = e.clientX - rect.left;
+      x = Math.max(0, Math.min(x, rect.width));
+      const percent = x / rect.width;
+      let rawValue = overallMin + percent * (overallMax - overallMin);
+      let steppedValue = Math.round(rawValue / step) * step;
+      let finalValue = Math.min(overallMax, Math.max(overallMin, steppedValue));
+      
+      const distToMin = Math.abs(finalValue - minValue);
+      const distToMax = Math.abs(finalValue - maxValue);
+      
+      if (distToMin <= distToMax) {
+        if (finalValue < maxValue) {
+          onMinChange(finalValue);
+        }
+      } else {
+        if (finalValue > minValue) {
+          onMaxChange(finalValue);
+        }
+      }
+    }
+  };
+
   return (
-    <div style={{ marginBottom: '20px' }}>
-      <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-        {label}
-      </div>
-      <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
-        <SingleRange
-          min={overallMin}
-          max={overallMax}
-          value={minValue}
-          onChange={onMinChange}
-          step={step}
-          disabled={false}
-          label="Минимум"
-        />
-        <SingleRange
-          min={overallMin}
-          max={overallMax}
-          value={maxValue}
-          onChange={onMaxChange}
-          step={step}
-          disabled={false}
-          label="Максимум"
-        />
+    <div style={{ 
+      marginBottom: '24px',
+      opacity: disabled ? 0.5 : 1,
+      transition: 'opacity 0.2s ease'
+    }}>
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        gap: '20px',
+      }}>
+        <div style={{ 
+          minWidth: '200px',
+          color: disabled ? '#999' : '#666', 
+          fontSize: '14px', 
+          fontWeight: '500',
+          flexShrink: 0
+        }}>
+          {label}
+        </div>
+        
+        <div style={{ flex: 1 }}>
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            marginBottom: '8px',
+            padding: '0 8px'
+          }}>
+            <div style={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center',
+              gap: '2px'
+            }}>
+              <span style={{ fontSize: '11px', color: '#999', fontWeight: '500' }}>Мин</span>
+              <span style={{ 
+                fontSize: '14px', 
+                fontWeight: '700', 
+                color: disabled ? '#999' : COLORS.primary,
+                background: disabled ? '#f0f0f0' : COLORS.backgroundLight,
+                padding: '2px 8px',
+                borderRadius: '6px',
+                minWidth: '40px',
+                textAlign: 'center'
+              }}>
+                {minValue}
+              </span>
+            </div>
+            <div style={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              alignItems: 'center',
+              gap: '2px'
+            }}>
+              <span style={{ fontSize: '11px', color: '#999', fontWeight: '500' }}>Макс</span>
+              <span style={{ 
+                fontSize: '14px', 
+                fontWeight: '700', 
+                color: disabled ? '#999' : COLORS.primary,
+                background: disabled ? '#f0f0f0' : COLORS.backgroundLight,
+                padding: '2px 8px',
+                borderRadius: '6px',
+                minWidth: '40px',
+                textAlign: 'center'
+              }}>
+                {maxValue}
+              </span>
+            </div>
+          </div>
+
+          <div
+            ref={trackRef}
+            style={{
+              position: 'relative',
+              height: '32px',
+              cursor: disabled ? 'not-allowed' : 'pointer',
+            }}
+            onMouseDown={handleTrackClick}
+          >
+            <div style={{
+              position: 'absolute',
+              top: '50%',
+              left: '0',
+              right: '0',
+              height: '6px',
+              backgroundColor: disabled ? '#e8e8e8' : '#e0e0e0',
+              borderRadius: '3px',
+              transform: 'translateY(-50%)',
+            }} />
+            
+            <div style={{
+              position: 'absolute',
+              top: '50%',
+              left: `${minPercent}%`,
+              width: `${maxPercent - minPercent}%`,
+              height: '6px',
+              backgroundColor: disabled ? '#ccc' : COLORS.primary,
+              borderRadius: '3px',
+              transform: 'translateY(-50%)',
+              transition: dragging ? 'none' : 'left 0.1s ease, width 0.1s ease',
+            }} />
+            
+            <div
+              onMouseDown={handleMouseDown('min')}
+              onTouchStart={handleTouchStart('min')}
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: `${minPercent}%`,
+                transform: 'translate(-50%, -50%)',
+                width: '24px',
+                height: '24px',
+                backgroundColor: disabled ? '#e0e0e0' : (dragging === 'min' ? COLORS.primaryHover : COLORS.white),
+                border: `3px solid ${disabled ? '#ccc' : COLORS.primary}`,
+                borderRadius: '50%',
+                cursor: disabled ? 'not-allowed' : 'grab',
+                boxShadow: disabled ? 'none' : '0 2px 6px rgba(0,0,0,0.15)',
+                transition: dragging ? 'none' : 'left 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease',
+                zIndex: dragging === 'min' ? 3 : 2,
+              }}
+              onMouseEnter={(e) => {
+                if (!dragging && !disabled) {
+                  e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1.15)';
+                  e.currentTarget.style.boxShadow = '0 3px 8px rgba(0,0,0,0.25)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!dragging && !disabled) {
+                  e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1)';
+                  e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.15)';
+                }
+              }}
+            />
+            
+            <div
+              onMouseDown={handleMouseDown('max')}
+              onTouchStart={handleTouchStart('max')}
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: `${maxPercent}%`,
+                transform: 'translate(-50%, -50%)',
+                width: '24px',
+                height: '24px',
+                backgroundColor: disabled ? '#e0e0e0' : (dragging === 'max' ? COLORS.primaryHover : COLORS.white),
+                border: `3px solid ${disabled ? '#ccc' : COLORS.primary}`,
+                borderRadius: '50%',
+                cursor: disabled ? 'not-allowed' : 'grab',
+                boxShadow: disabled ? 'none' : '0 2px 6px rgba(0,0,0,0.15)',
+                transition: dragging ? 'none' : 'left 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease',
+                zIndex: dragging === 'max' ? 3 : 2,
+              }}
+              onMouseEnter={(e) => {
+                if (!dragging && !disabled) {
+                  e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1.15)';
+                  e.currentTarget.style.boxShadow = '0 3px 8px rgba(0,0,0,0.25)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!dragging && !disabled) {
+                  e.currentTarget.style.transform = 'translate(-50%, -50%) scale(1)';
+                  e.currentTarget.style.boxShadow = '0 2px 6px rgba(0,0,0,0.15)';
+                }
+              }}
+            />
+          </div>
+
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            marginTop: '4px',
+            padding: '0 8px'
+          }}>
+            <span style={{ fontSize: '10px', color: disabled ? '#bbb' : '#999' }}>{overallMin}</span>
+            <span style={{ fontSize: '10px', color: disabled ? '#bbb' : '#999' }}>{overallMax}</span>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -366,6 +525,18 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
     }));
   };
 
+  const handleSelectAllParams = () => {
+    const allSelected = Object.values(selectedParams).every(v => v);
+    setSelectedParams({
+      horizontalAngle: !allSelected,
+      verticalAngle: !allSelected,
+      arcLength: !allSelected,
+      speed: !allSelected,
+    });
+  };
+
+  const areAllParamsSelected = Object.values(selectedParams).every(v => v);
+
   const handleSubmit = () => {
     if (selectedWeldType && selectedWeldMode && selectedWorkpiece && selectedStudents.length > 0) {
       const assignmentData: AssignmentData = {
@@ -388,8 +559,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
       console.log('✅ ЗАДАНИЕ СОЗДАНО ✅');
       console.log('Объект задания:', JSON.stringify(assignmentData, null, 2));
       console.log('Студенты:', assignmentData.selectedStudents.map(s => `${s.name} (${s.groupNumber})`).join(', '));
-      
-      showGlobalNotification(`Задание успешно создано для ${selectedStudents.length} студента(ов)!`, 'success');
       
       onSubmit(assignmentData);
       
@@ -689,6 +858,35 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
+              <label style={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: '10px', 
+                cursor: 'pointer',
+                padding: '8px 0',
+                borderBottom: `1px solid ${COLORS.borderGray}`,
+                marginBottom: '4px'
+              }}>
+                <input
+                  type="checkbox"
+                  checked={areAllParamsSelected}
+                  onChange={handleSelectAllParams}
+                  style={{ 
+                    width: '18px', 
+                    height: '18px', 
+                    cursor: 'pointer', 
+                    accentColor: COLORS.primary 
+                  }}
+                />
+                <span style={{ 
+                  fontSize: '14px', 
+                  fontWeight: '600', 
+                  color: COLORS.primary 
+                }}>
+                  Выбрать все
+                </span>
+              </label>
+
               <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
                 <input
                   type="checkbox"
@@ -742,7 +940,7 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               </label>
             </div>
 
-            <RangePair
+            <DualRangeSlider
               label="Горизонтальный градус угла"
               minValue={horizontalAngleMin}
               maxValue={horizontalAngleMax}
@@ -751,9 +949,10 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               overallMin={0}
               overallMax={100}
               step={1}
+              disabled={!selectedParams.horizontalAngle}
             />
 
-            <RangePair
+            <DualRangeSlider
               label="Вертикальный градус угла"
               minValue={verticalAngleMin}
               maxValue={verticalAngleMax}
@@ -762,9 +961,10 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               overallMin={0}
               overallMax={100}
               step={1}
+              disabled={!selectedParams.verticalAngle}
             />
 
-            <RangePair
+            <DualRangeSlider
               label="Длина дуги"
               minValue={arcLengthMin}
               maxValue={arcLengthMax}
@@ -773,9 +973,10 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               overallMin={0}
               overallMax={5}
               step={0.5}
+              disabled={!selectedParams.arcLength}
             />
 
-            <RangePair
+            <DualRangeSlider
               label="Скорость сварки"
               minValue={speedMin}
               maxValue={speedMax}
@@ -784,12 +985,13 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               overallMin={0}
               overallMax={20}
               step={1}
+              disabled={!selectedParams.speed}
             />
           </div>
 
-          <div style={{ marginBottom: '20px' }}>
+          <div style={{ marginBottom: '200px' }}>
             <div style={{ display: 'block', marginBottom: '12px', color: '#666', fontSize: '14px', fontWeight: '500' }}>
-              Выберите студентов для назначения задания <span style={{ color: COLORS.danger }}>*</span>
+              Выберите обучающегося или группу для назначения задания <span style={{ color: COLORS.danger }}>*</span>
             </div>
             
             <div style={{ position: 'relative', marginBottom: '16px' }}>
@@ -943,8 +1145,6 @@ const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
               </div>
             )}
           </div>
-          
-          <div style={{ height: '10px' }} />
         </div>
 
         <div

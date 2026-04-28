@@ -49,8 +49,13 @@ const worksData: TableRow[] = [
           border: 'none',
           borderRadius: '6px',
           cursor: 'pointer',
-          fontSize: '12px',
-          transition: 'background-color 0.2s'
+          fontSize: '14px',
+          fontWeight: '500',
+          transition: 'background-color 0.2s',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          MozUserSelect: 'none',
+          msUserSelect: 'none',
         }}
         onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.primaryHover}
         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.primary}
@@ -104,7 +109,17 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
       fontFamily: 'sans-serif',
       backgroundColor: '#f5f5f5',
       padding: '20px',
-      boxSizing: 'border-box'
+      boxSizing: 'border-box',
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      overflow: 'hidden',
+      userSelect: 'none',
+      WebkitUserSelect: 'none',
+      MozUserSelect: 'none',
+      msUserSelect: 'none',
     }}>
       <div style={{
         display: 'flex',
@@ -126,7 +141,11 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
             transition: 'background-color 0.2s',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center'
+            justifyContent: 'center',
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
+            MozUserSelect: 'none',
+            msUserSelect: 'none',
           }}
           onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.documentHover}
           onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
@@ -150,7 +169,11 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
               backgroundColor: activeTab === 'works' ? COLORS.primary : COLORS.white,
               color: activeTab === 'works' ? COLORS.white : COLORS.textGray,
               transition: 'all 0.2s',
-              boxShadow: activeTab === 'works' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none'
+              boxShadow: activeTab === 'works' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              MozUserSelect: 'none',
+              msUserSelect: 'none',
             }}
             onMouseEnter={(e) => {
               if (activeTab !== 'works') {
@@ -163,7 +186,7 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
               }
             }}
           >
-            Работы студента
+            Работы обучающегося
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -177,7 +200,11 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
               backgroundColor: activeTab === 'history' ? COLORS.primary : COLORS.white,
               color: activeTab === 'history' ? COLORS.white : COLORS.textGray,
               transition: 'all 0.2s',
-              boxShadow: activeTab === 'history' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none'
+              boxShadow: activeTab === 'history' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none',
+              userSelect: 'none',
+              WebkitUserSelect: 'none',
+              MozUserSelect: 'none',
+              msUserSelect: 'none',
             }}
             onMouseEnter={(e) => {
               if (activeTab !== 'history') {
@@ -200,12 +227,17 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
         backgroundColor: COLORS.white,
         borderRadius: '12px',
         overflow: 'auto',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+        minHeight: 0
       }}>
         <table style={{
           width: '100%',
           borderCollapse: 'collapse',
-          minWidth: '800px'
+          minWidth: '800px',
+          userSelect: 'none',
+          WebkitUserSelect: 'none',
+          MozUserSelect: 'none',
+          msUserSelect: 'none',
         }}>
           <thead>
             <tr style={{
@@ -221,7 +253,11 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
                     fontWeight: '600',
                     color: COLORS.primary,
                     borderBottom: `1px solid ${COLORS.borderGray}`,
-                    fontSize: '14px'
+                    fontSize: '14px',
+                    userSelect: 'none',
+                    WebkitUserSelect: 'none',
+                    MozUserSelect: 'none',
+                    msUserSelect: 'none',
                   }}
                 >
                   {col}
@@ -244,12 +280,72 @@ const StudentWorksHistory: React.FC<StudentWorksHistoryProps> = ({ onBack }) => 
                   e.currentTarget.style.backgroundColor = 'transparent';
                 }}
               >
-                <td style={{ padding: '12px', color: COLORS.textGray }}>{row.col1}</td>
-                <td style={{ padding: '12px', color: COLORS.textGray }}>{row.col2}</td>
-                <td style={{ padding: '12px', color: COLORS.textGray }}>{row.col3}</td>
-                <td style={{ padding: '12px', color: COLORS.textGray }}>{row.col4}</td>
-                <td style={{ padding: '12px', color: COLORS.textGray }}>{row.col5}</td>
-                <td style={{ padding: '12px', color: COLORS.textGray }}>{row.col6}</td>
+                <td style={{ 
+                  padding: '12px', 
+                  color: COLORS.textGray,
+                  fontSize: '14px',
+                  userSelect: 'text',
+                  WebkitUserSelect: 'text',
+                  MozUserSelect: 'text',
+                  msUserSelect: 'text',
+                }}>
+                  {row.col1}
+                </td>
+                <td style={{ 
+                  padding: '12px', 
+                  color: COLORS.textGray,
+                  fontSize: '14px',
+                  userSelect: 'text',
+                  WebkitUserSelect: 'text',
+                  MozUserSelect: 'text',
+                  msUserSelect: 'text',
+                }}>
+                  {row.col2}
+                </td>
+                <td style={{ 
+                  padding: '12px', 
+                  color: COLORS.textGray,
+                  fontSize: '14px',
+                  userSelect: 'text',
+                  WebkitUserSelect: 'text',
+                  MozUserSelect: 'text',
+                  msUserSelect: 'text',
+                }}>
+                  {row.col3}
+                </td>
+                <td style={{ 
+                  padding: '12px', 
+                  color: COLORS.textGray,
+                  fontSize: '14px',
+                  userSelect: 'text',
+                  WebkitUserSelect: 'text',
+                  MozUserSelect: 'text',
+                  msUserSelect: 'text',
+                }}>
+                  {row.col4}
+                </td>
+                <td style={{ 
+                  padding: '12px', 
+                  color: COLORS.textGray,
+                  fontSize: '14px',
+                  userSelect: 'text',
+                  WebkitUserSelect: 'text',
+                  MozUserSelect: 'text',
+                  msUserSelect: 'text',
+                }}>
+                  {row.col5}
+                </td>
+                <td style={{ 
+                  padding: '12px', 
+                  color: COLORS.textGray,
+                  fontSize: '14px',
+                  userSelect: activeTab === 'works' ? 'none' : 'text',
+                  WebkitUserSelect: activeTab === 'works' ? 'none' : 'text',
+                  MozUserSelect: activeTab === 'works' ? 'none' : 'text',
+                  msUserSelect: activeTab === 'works' ? 'none' : 'text',
+                }}>
+                  {row.col6}
+                </td>
               </tr>
             ))}
           </tbody>

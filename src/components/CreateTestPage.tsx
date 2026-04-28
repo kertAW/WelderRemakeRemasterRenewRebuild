@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import AddQuestionsPage from '../pages/adminPages/AddQwestionsPage';
+
 
 const COLORS = {
   primary: '#7b61ff',
@@ -90,8 +90,10 @@ const normalizeQuestion = (rawQuestion: any): Question => {
     const correctAnswer = normalized.correctAnswer;
     if (Array.isArray(correctAnswer) && correctAnswer.length > 1) {
       normalized.type = 'multiple';
-    } else {
+    } else if (normalized.options && normalized.options.length > 0) {
       normalized.type = 'single';
+    } else {
+      normalized.type = 'text';
     }
   }
   
@@ -108,7 +110,15 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
   const [selectedQuestionIds, setSelectedQuestionIds] = useState<Set<string>>(new Set());
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [availableQuestions, setAvailableQuestions] = useState<Question[]>([]);
-  const [currentSubPage, setCurrentSubPage] = useState<'create' | 'addQuestions'>('create');
+  const [newQuestion, setNewQuestion] = useState<Question>({
+    id: '',
+    text: '',
+    type: 'single',
+    options: ['', '', '', ''],
+    correctAnswer: undefined,
+    points: 1,
+  });
+  const [isAddingQuestion, setIsAddingQuestion] = useState<boolean>(false);
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null);
 
@@ -193,18 +203,128 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
   };
 
   const handleAddQuestion = () => {
-    setCurrentSubPage('addQuestions');
+    setIsAddingQuestion(true);
+    setNewQuestion({
+      id: `new_${Date.now()}`,
+      text: '',
+      type: 'single',
+      options: ['', '', '', ''],
+      correctAnswer: undefined,
+      points: 1,
+    });
   };
 
-  const handleSaveQuestions = (newQuestions: any[]) => {
-    const normalizedQuestions = newQuestions.map(normalizeQuestion);
-    setAvailableQuestions(prev => [...prev, ...normalizedQuestions]);
-    setCurrentSubPage('create');
-    showNotification(`Добавлено ${normalizedQuestions.length} вопросов в библиотеку`, 'success');
+  const updateNewQuestion = (field: string, value: any) => {
+    setNewQuestion(prev => {
+      const updated = { ...prev, [field]: value };
+      
+      if (field === 'type' && value === 'text') {
+        updated.options = undefined;
+        updated.correctAnswer = '';
+      }
+      
+      if (field === 'type' && value !== 'text' && !updated.options) {
+        updated.options = ['', '', '', ''];
+        updated.correctAnswer = undefined;
+      }
+      
+      return updated;
+    });
   };
 
-  const handleCancelAddQuestions = () => {
-    setCurrentSubPage('create');
+  const updateNewQuestionOption = (optionIndex: number, value: string) => {
+    setNewQuestion(prev => {
+      if (!prev.options) return prev;
+      
+      const oldOption = prev.options[optionIndex];
+      const newOptions = [...prev.options];
+      newOptions[optionIndex] = value;
+      
+      let newCorrectAnswer = prev.correctAnswer;
+      
+      if (newCorrectAnswer) {
+        if (Array.isArray(newCorrectAnswer)) {
+          if (newCorrectAnswer.includes(oldOption)) {
+            newCorrectAnswer = newCorrectAnswer.map(opt => opt === oldOption ? value : opt);
+          }
+        } else {
+          if (newCorrectAnswer === oldOption) {
+            newCorrectAnswer = value;
+          }
+        }
+      }
+      
+      return { 
+        ...prev, 
+        options: newOptions,
+        correctAnswer: newCorrectAnswer
+      };
+    });
+  };
+
+  const toggleNewQuestionCorrect = (optionIndex: number) => {
+    setNewQuestion(prev => {
+      if (!prev.options) return prev;
+      
+      const option = prev.options[optionIndex];
+      if (!option || option.trim() === '') return prev;
+      
+      let currentCorrect = prev.correctAnswer;
+      let newCorrectAnswer;
+      
+      if (prev.type === 'multiple') {
+        if (Array.isArray(currentCorrect)) {
+          if (currentCorrect.includes(option)) {
+            newCorrectAnswer = currentCorrect.filter(o => o !== option);
+            if (newCorrectAnswer.length === 0) newCorrectAnswer = undefined;
+          } else {
+            newCorrectAnswer = [...currentCorrect, option];
+          }
+        } else {
+          newCorrectAnswer = [option];
+        }
+      } else {
+        if (currentCorrect === option) {
+          newCorrectAnswer = undefined;
+        } else {
+          newCorrectAnswer = option;
+        }
+      }
+      
+      return { ...prev, correctAnswer: newCorrectAnswer };
+    });
+  };
+
+  const handleSaveNewQuestion = () => {
+    if (!newQuestion.text.trim()) {
+      showNotification('Введите текст вопроса', 'error');
+      return;
+    }
+
+    if (newQuestion.type === 'text') {
+      if (!newQuestion.correctAnswer || (typeof newQuestion.correctAnswer === 'string' && !newQuestion.correctAnswer.trim())) {
+        showNotification('Введите правильный ответ', 'error');
+        return;
+      }
+    } else {
+      if (!newQuestion.options || newQuestion.options.filter(o => o.trim()).length < 2) {
+        showNotification('Добавьте минимум 2 варианта ответа', 'error');
+        return;
+      }
+      if (!newQuestion.correctAnswer || (Array.isArray(newQuestion.correctAnswer) && newQuestion.correctAnswer.length === 0)) {
+        showNotification('Отметьте правильный ответ', 'error');
+        return;
+      }
+    }
+
+    const questionToSave = normalizeQuestion(newQuestion);
+    setAvailableQuestions(prev => [...prev, questionToSave]);
+    setIsAddingQuestion(false);
+    showNotification('Вопрос добавлен в библиотеку', 'success');
+  };
+
+  const handleCancelAddQuestion = () => {
+    setIsAddingQuestion(false);
   };
 
   const startEditing = (questionId: string) => {
@@ -290,10 +410,6 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
   );
   const availableNotSelected = filteredQuestions.filter(q => !selectedQuestionIds.has(q.id));
 
-  if (currentSubPage === 'addQuestions') {
-    return <AddQuestionsPage onBack={handleCancelAddQuestions} onSave={handleSaveQuestions} />;
-  }
-
   return (
     <div style={{ 
       display: 'flex', 
@@ -304,7 +420,12 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       padding: '20px', 
       gap: '20px',
       overflow: 'hidden',
-      boxSizing: 'border-box'
+      boxSizing: 'border-box',
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0
     }}>
       <div style={{ 
         width: '500px', 
@@ -314,7 +435,8 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
         boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', 
         display: 'flex', 
         flexDirection: 'column', 
-        overflow: 'hidden'
+        overflow: 'hidden',
+        height: '100%'
       }}>
         <div style={{ 
           padding: '20px', 
@@ -322,7 +444,8 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
           display: 'flex',
           alignItems: 'center',
           gap: '12px',
-          position: 'relative'
+          position: 'relative',
+          flexShrink: 0
         }}>
           <button
             onClick={onBack}
@@ -347,25 +470,31 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
           <div style={{ width: '32px' }} />
         </div>
         
-        <div style={{ padding: '20px', borderBottom: `1px solid ${COLORS.borderGray}` }}>
+        <div style={{ padding: '20px', borderBottom: `1px solid ${COLORS.borderGray}`, flexShrink: 0 }}>
           <button
             onClick={handleAddQuestion}
+            disabled={isAddingQuestion}
             style={{
               padding: '10px 20px',
-              backgroundColor: COLORS.primary,
+              backgroundColor: isAddingQuestion ? COLORS.borderGray : COLORS.primary,
               color: COLORS.white,
               border: 'none',
               borderRadius: '8px',
-              cursor: 'pointer',
+              cursor: isAddingQuestion ? 'not-allowed' : 'pointer',
               fontSize: '14px',
               fontWeight: '500',
               transition: 'all 0.2s ease',
               width: '100%',
+              opacity: isAddingQuestion ? 0.7 : 1,
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondary; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.primary; }}
+            onMouseEnter={(e) => { 
+              if (!isAddingQuestion) e.currentTarget.style.backgroundColor = COLORS.secondary;
+            }}
+            onMouseLeave={(e) => { 
+              if (!isAddingQuestion) e.currentTarget.style.backgroundColor = COLORS.primary;
+            }}
           >
-            + Добавить вопросы
+            + Добавить вопрос
           </button>
 
           <input
@@ -390,22 +519,19 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
           />
         </div>
 
-        <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
-          {normalizedAvailableQuestions.length === 0 ? (
+        <div style={{ flex: 1, overflow: 'auto', padding: '20px', display: 'flex', flexDirection: 'column' }}>
+          {normalizedAvailableQuestions.length === 0 && !isAddingQuestion ? (
             <div style={{ textAlign: 'center', padding: '40px', color: COLORS.textGray }}>
               Нет доступных вопросов
               <br />
-              <span style={{ fontSize: '12px' }}>Нажмите "Добавить вопросы" чтобы создать</span>
-            </div>
-          ) : availableNotSelected.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '40px', color: COLORS.textGray }}>
-              {searchQuery ? 'Вопросы не найдены' : 'Все вопросы добавлены в тест'}
+              <span style={{ fontSize: '12px' }}>Нажмите "Добавить вопрос" чтобы создать</span>
             </div>
           ) : (
             <div style={{ 
               display: 'flex', 
               flexDirection: 'column', 
-              gap: '16px' 
+              gap: '8px',
+              minHeight: 0
             }}>
               {availableNotSelected.map((question, index) => {
                 const isEditing = editingQuestionId === question.id;
@@ -418,12 +544,15 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
                       backgroundColor: COLORS.white,
                       borderRadius: '12px',
                       border: `1px solid ${COLORS.borderGray}`,
-                      padding: '14px',
+                      padding: '10px 14px',
                       position: 'relative',
                       display: 'flex',
                       flexDirection: 'column',
                       transition: 'all 0.2s ease',
                       cursor: isEditing ? 'default' : 'pointer',
+                      flexShrink: 0,
+                      maxHeight: isEditing ? 'none' : '80px',
+                      overflow: 'hidden'
                     }}
                     onMouseEnter={(e) => { 
                       if (!isEditing) {
@@ -442,7 +571,8 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
-                      marginBottom: '12px',
+                      marginBottom: '6px',
+                      flexShrink: 0
                     }}>
                       <h3 style={{ fontSize: '13px', fontWeight: '600', color: '#333', margin: 0 }}>
                         Вопрос {index + 1}
@@ -560,109 +690,211 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
                     ) : (
                       <div style={{
                         width: '100%',
-                        padding: '8px 10px',
+                        padding: '4px 10px',
                         borderRadius: '6px',
                         border: `1px solid ${COLORS.borderGray}`,
                         fontSize: '12px',
                         fontFamily: 'inherit',
                         outline: 'none',
                         boxSizing: 'border-box',
-                        marginBottom: '12px',
                         backgroundColor: COLORS.white,
-                        wordBreak: 'break-word',
-                        lineHeight: '1.4',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
                       }}>
                         {question.text}
                       </div>
                     )}
-
-                    {question.options && question.options.length > 0 && (
-                      <>
-                        <div style={{
-                          fontSize: '12px',
-                          fontWeight: '500',
-                          color: '#333',
-                          marginBottom: '8px',
-                        }}>
-                          Варианты ответов
-                        </div>
-
-                        <div style={{ marginBottom: '10px', flex: 1 }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            {question.options.map((option, optIndex) => {
-                              const isCorrect = isAnswerCorrect(question, option);
-                              
-                              return (
-                                <div key={optIndex} style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
-                                  <div style={{
-                                    width: '16px',
-                                    height: '16px',
-                                    marginTop: '8px',
-                                    flexShrink: 0,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                  }}>
-                                    <input
-                                      type="checkbox"
-                                      checked={isCorrect}
-                                      onChange={() => handleCorrectToggle(question.id, optIndex)}
-                                      disabled={!isEditing}
-                                      style={{
-                                        width: '16px',
-                                        height: '16px',
-                                        cursor: isEditing ? 'pointer' : 'default',
-                                        accentColor: COLORS.correct,
-                                        opacity: isEditing ? 1 : 0.7,
-                                      }}
-                                      onClick={(e) => e.stopPropagation()}
-                                    />
-                                  </div>
-                                  {isEditing ? (
-                                    <input
-                                      type="text"
-                                      value={option}
-                                      onChange={(e) => handleOptionChange(question.id, optIndex, e.target.value)}
-                                      placeholder={`Вариант ${optIndex + 1}`}
-                                      style={{
-                                        flex: 1,
-                                        padding: '6px 10px',
-                                        borderRadius: '6px',
-                                        border: `1px solid ${COLORS.borderGray}`,
-                                        fontSize: '12px',
-                                        fontFamily: 'inherit',
-                                        outline: 'none',
-                                        backgroundColor: COLORS.white,
-                                      }}
-                                      onClick={(e) => e.stopPropagation()}
-                                    />
-                                  ) : (
-                                    <div style={{
-                                      flex: 1,
-                                      padding: '6px 10px',
-                                      borderRadius: '6px',
-                                      border: `1px solid ${isCorrect ? COLORS.correct : COLORS.borderGray}`,
-                                      backgroundColor: isCorrect ? COLORS.correctBg : COLORS.white,
-                                      fontSize: '12px',
-                                      fontFamily: 'inherit',
-                                      wordBreak: 'break-word',
-                                      lineHeight: '1.4',
-                                      fontWeight: isCorrect ? '500' : 'normal',
-                                      color: isCorrect ? COLORS.correct : '#333',
-                                    }}>
-                                      {option}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      </>
-                    )}
                   </div>
                 );
               })}
+
+              {availableNotSelected.length === 0 && !isAddingQuestion && normalizedAvailableQuestions.length > 0 && (
+                <div style={{ textAlign: 'center', padding: '40px', color: COLORS.textGray }}>
+                  {searchQuery ? 'Вопросы не найдены' : 'Все вопросы добавлены в тест'}
+                </div>
+              )}
+
+              {isAddingQuestion && (
+                <div
+                  style={{
+                    backgroundColor: COLORS.backgroundLight,
+                    borderRadius: '12px',
+                    border: `2px solid ${COLORS.primary}`,
+                    padding: '16px',
+                    flexShrink: 0
+                  }}
+                >
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '12px',
+                  }}>
+                    <h3 style={{ fontSize: '14px', fontWeight: '600', color: '#333', margin: 0 }}>
+                      Новый вопрос
+                    </h3>
+                  </div>
+
+                  <textarea
+                    value={newQuestion.text}
+                    onChange={(e) => updateNewQuestion('text', e.target.value)}
+                    placeholder="Текст вопроса..."
+                    style={{
+                      width: '100%',
+                      padding: '10px',
+                      borderRadius: '8px',
+                      border: `1.5px solid ${COLORS.borderGray}`,
+                      fontSize: '13px',
+                      fontFamily: 'inherit',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                      marginBottom: '12px',
+                      resize: 'vertical',
+                      minHeight: '60px',
+                      backgroundColor: COLORS.white,
+                    }}
+                    autoFocus
+                  />
+
+                  <select
+                    value={newQuestion.type}
+                    onChange={(e) => updateNewQuestion('type', e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: `1.5px solid ${COLORS.borderGray}`,
+                      fontSize: '13px',
+                      fontFamily: 'inherit',
+                      outline: 'none',
+                      marginBottom: '12px',
+                      cursor: 'pointer',
+                      backgroundColor: COLORS.white,
+                    }}
+                  >
+                    <option value="single">Одиночный выбор</option>
+                    <option value="multiple">Множественный выбор</option>
+                    <option value="text">Текстовый ответ</option>
+                  </select>
+
+                  {newQuestion.type === 'text' ? (
+                    <div style={{ marginBottom: '12px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: '500', color: '#666', marginBottom: '8px' }}>
+                        Правильный ответ:
+                      </div>
+                      <input
+                        type="text"
+                        value={typeof newQuestion.correctAnswer === 'string' ? newQuestion.correctAnswer : ''}
+                        onChange={(e) => updateNewQuestion('correctAnswer', e.target.value)}
+                        placeholder="Введите правильный ответ..."
+                        style={{
+                          width: '100%',
+                          padding: '10px',
+                          borderRadius: '8px',
+                          border: `1.5px solid ${COLORS.primary}`,
+                          fontSize: '13px',
+                          fontFamily: 'inherit',
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                          backgroundColor: COLORS.backgroundLight,
+                        }}
+                      />
+                    </div>
+                  ) : newQuestion.options && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '12px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: '500', color: '#666' }}>
+                        Варианты ответов (отметьте правильные):
+                      </div>
+                      {newQuestion.options.map((option, optIndex) => (
+                        <div key={optIndex} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                          <input
+                            type="checkbox"
+                            checked={
+                              newQuestion.correctAnswer ? 
+                                (Array.isArray(newQuestion.correctAnswer) ? 
+                                  newQuestion.correctAnswer.includes(option) : 
+                                  newQuestion.correctAnswer === option
+                                ) : false
+                            }
+                            onChange={() => toggleNewQuestionCorrect(optIndex)}
+                            style={{
+                              width: '16px',
+                              height: '16px',
+                              cursor: 'pointer',
+                              accentColor: COLORS.primary,
+                              flexShrink: 0,
+                            }}
+                          />
+                          <input
+                            type="text"
+                            value={option}
+                            onChange={(e) => updateNewQuestionOption(optIndex, e.target.value)}
+                            placeholder={`Вариант ${optIndex + 1}`}
+                            style={{
+                              flex: 1,
+                              padding: '8px 12px',
+                              borderRadius: '6px',
+                              border: `1.5px solid ${
+                                newQuestion.correctAnswer && 
+                                (Array.isArray(newQuestion.correctAnswer) ? 
+                                  newQuestion.correctAnswer.includes(option) : 
+                                  newQuestion.correctAnswer === option
+                                ) ? COLORS.primary : COLORS.borderGray
+                              }`,
+                              fontSize: '13px',
+                              fontFamily: 'inherit',
+                              outline: 'none',
+                              backgroundColor: newQuestion.correctAnswer && 
+                                (Array.isArray(newQuestion.correctAnswer) ? 
+                                  newQuestion.correctAnswer.includes(option) : 
+                                  newQuestion.correctAnswer === option
+                                ) ? COLORS.backgroundLight : COLORS.white,
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      onClick={handleCancelAddQuestion}
+                      style={{
+                        flex: 1,
+                        padding: '8px',
+                        backgroundColor: 'transparent',
+                        color: COLORS.textGray,
+                        border: `1.5px solid ${COLORS.borderGray}`,
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                        fontWeight: '500',
+                      }}
+                    >
+                      Отмена
+                    </button>
+                    <button
+                      onClick={handleSaveNewQuestion}
+                      style={{
+                        flex: 2,
+                        padding: '8px',
+                        backgroundColor: COLORS.primary,
+                        color: COLORS.white,
+                        border: 'none',
+                        borderRadius: '8px',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                        fontWeight: '500',
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondary; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.primary; }}
+                    >
+                      Сохранить
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -675,6 +907,7 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
             fontSize: '12px',
             color: COLORS.textGray,
             textAlign: 'center',
+            flexShrink: 0
           }}>
             Всего в библиотеке: {normalizedAvailableQuestions.length} вопросов
           </div>
@@ -687,13 +920,14 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
         borderRadius: '16px', 
         boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', 
         display: 'flex', 
-        flexDirection: 'column', 
-        overflow: 'hidden'
+        flexDirection: 'column',
+        height: '100%'
       }}>
         <div style={{ 
           padding: '20px', 
           borderBottom: `1px solid ${COLORS.borderGray}`,
-          backgroundColor: COLORS.white
+          backgroundColor: COLORS.white,
+          flexShrink: 0
         }}>
           <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#333', margin: 0, textAlign: 'center' }}>
             Создание теста
@@ -782,6 +1016,7 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
                       position: 'relative',
                       display: 'flex',
                       flexDirection: 'column',
+                      flexShrink: 0
                     }}
                   >
                     <div style={{
@@ -820,80 +1055,107 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
 
                     <div style={{
                       width: '100%',
-                      padding: '8px 10px',
+                      padding: '8px 12px',
                       borderRadius: '6px',
                       border: `1px solid ${COLORS.borderGray}`,
-                      fontSize: '12px',
+                      fontSize: '13px',
                       fontFamily: 'inherit',
                       outline: 'none',
                       boxSizing: 'border-box',
-                      marginBottom: '12px',
+                      marginBottom: '8px',
                       backgroundColor: COLORS.white,
-                      wordBreak: 'break-word',
-                      lineHeight: '1.4',
                     }}>
                       {normalizedQuestion.text}
                     </div>
 
-                    {normalizedQuestion.options && normalizedQuestion.options.length > 0 && (
+                    <div style={{
+                      fontSize: '11px',
+                      color: COLORS.textGray,
+                      marginBottom: '8px',
+                    }}>
+                      Тип: {normalizedQuestion.type === 'single' ? 'Одиночный выбор' : 
+                            normalizedQuestion.type === 'multiple' ? 'Множественный выбор' : 
+                            'Текстовый ответ'}
+                    </div>
+
+                    {normalizedQuestion.type === 'text' && normalizedQuestion.correctAnswer ? (
+                      <div>
+                        <div style={{
+                          fontSize: '12px',
+                          fontWeight: '500',
+                          color: '#333',
+                          marginBottom: '4px',
+                        }}>
+                          Правильный ответ:
+                        </div>
+                        <div style={{
+                          padding: '8px 12px',
+                          borderRadius: '6px',
+                          border: `1px solid ${COLORS.correct}`,
+                          backgroundColor: COLORS.correctBg,
+                          fontSize: '13px',
+                          fontFamily: 'inherit',
+                          color: COLORS.correct,
+                          fontWeight: '500',
+                        }}>
+                          {normalizedQuestion.correctAnswer as string}
+                        </div>
+                      </div>
+                    ) : normalizedQuestion.options && normalizedQuestion.options.length > 0 && (
                       <>
                         <div style={{
                           fontSize: '12px',
                           fontWeight: '500',
                           color: '#333',
-                          marginBottom: '8px',
+                          marginBottom: '4px',
                         }}>
-                          Варианты ответов
+                          Варианты ответов:
                         </div>
 
-                        <div style={{ marginBottom: '10px', flex: 1 }}>
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            {normalizedQuestion.options.map((option, optIndex) => {
-                              const isCorrect = isAnswerCorrect(normalizedQuestion, option);
-                              
-                              return (
-                                <div key={optIndex} style={{ display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
-                                  <div style={{
-                                    width: '16px',
-                                    height: '16px',
-                                    marginTop: '8px',
-                                    flexShrink: 0,
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                  }}>
-                                    <input
-                                      type="checkbox"
-                                      checked={isCorrect}
-                                      disabled
-                                      style={{
-                                        width: '16px',
-                                        height: '16px',
-                                        cursor: 'default',
-                                        accentColor: COLORS.correct,
-                                        opacity: 0.7,
-                                      }}
-                                    />
-                                  </div>
-                                  <div style={{
-                                    flex: 1,
-                                    padding: '6px 10px',
-                                    borderRadius: '6px',
-                                    border: `1px solid ${isCorrect ? COLORS.correct : COLORS.borderGray}`,
-                                    backgroundColor: isCorrect ? COLORS.correctBg : COLORS.white,
-                                    fontSize: '12px',
-                                    fontFamily: 'inherit',
-                                    wordBreak: 'break-word',
-                                    lineHeight: '1.4',
-                                    fontWeight: isCorrect ? '500' : 'normal',
-                                    color: isCorrect ? COLORS.correct : '#333',
-                                  }}>
-                                    {option}
-                                  </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          {normalizedQuestion.options.map((option, optIndex) => {
+                            const isCorrect = isAnswerCorrect(normalizedQuestion, option);
+                            
+                            return (
+                              <div key={optIndex} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                                <div style={{
+                                  width: '16px',
+                                  height: '16px',
+                                  flexShrink: 0,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={isCorrect}
+                                    disabled
+                                    style={{
+                                      width: '16px',
+                                      height: '16px',
+                                      cursor: 'default',
+                                      accentColor: COLORS.correct,
+                                      opacity: 0.7,
+                                    }}
+                                  />
                                 </div>
-                              );
-                            })}
-                          </div>
+                                <div style={{
+                                  flex: 1,
+                                  padding: '4px 10px',
+                                  borderRadius: '6px',
+                                  border: `1px solid ${isCorrect ? COLORS.correct : COLORS.borderGray}`,
+                                  backgroundColor: isCorrect ? COLORS.correctBg : COLORS.white,
+                                  fontSize: '12px',
+                                  fontFamily: 'inherit',
+                                  wordBreak: 'break-word',
+                                  fontWeight: isCorrect ? '500' : 'normal',
+                                  color: isCorrect ? COLORS.correct : '#333',
+                                }}>
+                                  {option}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </>
                     )}
@@ -941,24 +1203,6 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
               transform: translateX(0);
               opacity: 1;
             }
-          }
-          * {
-            scrollbar-width: thin;
-          }
-          ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-          }
-          ::-webkit-scrollbar-track {
-            background: ${COLORS.secondaryLight};
-            border-radius: 10px;
-          }
-          ::-webkit-scrollbar-thumb {
-            background: ${COLORS.primary};
-            border-radius: 10px;
-          }
-          ::-webkit-scrollbar-thumb:hover {
-            background: ${COLORS.secondary};
           }
         `}
       </style>

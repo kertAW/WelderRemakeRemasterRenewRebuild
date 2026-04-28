@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
@@ -37,6 +38,11 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
   const [imageError, setImageError] = useState<Record<number, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
 
+  const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [imagePosition, setImagePosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+
   const handleBack = () => {
     if (onBack) {
       onBack();
@@ -45,34 +51,82 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
     }
   };
 
+  const zoomIn = () => {
+    setZoomLevel(prev => Math.min(prev + 0.25, 5));
+  };
+
+  const zoomOut = () => {
+    setZoomLevel(prev => Math.max(prev - 0.25, 0.5));
+  };
+
+  const resetZoom = () => {
+    setZoomLevel(1);
+    setImagePosition({ x: 0, y: 0 });
+  };
+
+  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (zoomLevel > 1) {
+      setIsDragging(true);
+      setDragStart({
+        x: e.clientX - imagePosition.x,
+        y: e.clientY - imagePosition.y,
+      });
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isDragging && zoomLevel > 1) {
+      const newX = e.clientX - dragStart.x;
+      const newY = e.clientY - dragStart.y;
+      setImagePosition({ x: newX, y: newY });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    if (e.deltaY < 0) {
+      zoomIn();
+    } else if (e.deltaY > 0) {
+      zoomOut();
+    }
+  };
+
+  useEffect(() => {
+    resetZoom();
+  }, [selectedDocument]);
+
   useEffect(() => {
     const loadDocuments = async () => {
       try {
         setIsLoading(true);
-        
+
         const imageModules = import.meta.glob('/src/assets/theoryImg/*.{jpg,jpeg,png,gif,webp,svg}', {
           eager: true,
           import: 'default'
         });
-        
+
         const imagePaths = Object.keys(imageModules);
-        
+
         if (imagePaths.length === 0) {
           console.warn('No images found in src/assets/theoryImg');
           setIsLoading(false);
           return;
         }
-        
+
         const loadedDocuments: Document[] = imagePaths.map((path, index) => {
           const fileName = path.split('/').pop() || '';
           const imageUrl = imageModules[path] as string;
-          
+
           const title = fileName
             .replace(/\.(jpg|jpeg|png|gif|webp|svg)$/i, '')
             .replace(/-/g, ' ')
             .replace(/_/g, ' ')
             .replace(/\b\w/g, (char) => char.toUpperCase());
-          
+
           return {
             id: index + 1,
             title: title,
@@ -82,7 +136,7 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
             fileName: fileName
           };
         });
-        
+
         setDocuments(loadedDocuments);
         if (loadedDocuments.length > 0) {
           setSelectedDocument(loadedDocuments[0]);
@@ -108,12 +162,17 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
 
   if (isLoading) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
         height: '100vh',
-        fontFamily: 'sans-serif'
+        width: '100%',
+        fontFamily: 'sans-serif',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        backgroundColor: '#f5f5f5'
       }}>
         <p>Загрузка изображений...</p>
       </div>
@@ -122,15 +181,20 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
 
   if (documents.length === 0) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
         height: '100vh',
+        width: '100%',
         fontFamily: 'sans-serif',
-        flexDirection: 'column'
+        flexDirection: 'column',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        backgroundColor: '#f5f5f5'
       }}>
-        <div style={{ 
+        <div style={{
           textAlign: 'center',
           padding: '40px',
           backgroundColor: COLORS.backgroundLight,
@@ -161,12 +225,18 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
   }
 
   return (
-    <div style={{ 
-      display: 'flex', 
-      height: '100vh', 
+    <div style={{
+      display: 'flex',
+      height: '100vh',
       width: '100%',
       fontFamily: 'sans-serif',
-      backgroundColor: '#f5f5f5'
+      backgroundColor: '#f5f5f5',
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      overflow: 'hidden'
     }}>
       <div style={{
         width: '300px',
@@ -175,6 +245,7 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
         borderRight: `1px solid ${COLORS.borderGray}`,
         display: 'flex',
         flexDirection: 'column',
+        height: '100%',
         overflow: 'hidden'
       }}>
         <div style={{
@@ -185,9 +256,6 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
           alignItems: 'center',
           flexShrink: 0
         }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
-            Изображения ({documents.length})
-          </h2>
           <button
             onClick={handleBack}
             style={{
@@ -205,8 +273,11 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
           >
             ←
           </button>
+          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
+            Изображения ({documents.length})
+          </h2>
         </div>
-        
+
         <div style={{
           flex: 1,
           overflowY: 'auto',
@@ -249,11 +320,9 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        padding: '20px',
         backgroundColor: COLORS.white,
-        overflow: 'auto'
+        height: '100%',
+        overflow: 'hidden'
       }}>
         {selectedDocument ? (
           <div style={{
@@ -265,29 +334,135 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
             textAlign: 'center'
           }}>
             <div style={{
+              display: 'flex',
+              gap: '10px',
+              padding: '10px 20px',
+              backgroundColor: '#f0f0f0',
+              alignItems: 'center',
+              flexShrink: 0,
+              justifyContent: 'center',
+              borderBottom: `1px solid ${COLORS.borderGray}`
+            }}>
+              <button
+                onClick={zoomOut}
+                disabled={zoomLevel <= 0.5}
+                style={{
+                  padding: '8px 12px',
+                  backgroundColor: zoomLevel <= 0.5 ? '#ccc' : COLORS.primary,
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: zoomLevel <= 0.5 ? 'not-allowed' : 'pointer',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  transition: 'all 0.2s'
+                }}
+                title="Уменьшить"
+              >
+                −
+              </button>
+
+              <span style={{
+                minWidth: '80px',
+                textAlign: 'center',
+                fontSize: '14px',
+                fontWeight: '500',
+                color: COLORS.textGray
+              }}>
+                {Math.round(zoomLevel * 100)}%
+              </span>
+
+              <button
+                onClick={zoomIn}
+                disabled={zoomLevel >= 5}
+                style={{
+                  padding: '8px 12px',
+                  backgroundColor: zoomLevel >= 5 ? '#ccc' : COLORS.primary,
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: zoomLevel >= 5 ? 'not-allowed' : 'pointer',
+                  fontSize: '16px',
+                  fontWeight: 'bold',
+                  transition: 'all 0.2s'
+                }}
+                title="Увеличить"
+              >
+                +
+              </button>
+
+              <button
+                onClick={resetZoom}
+                style={{
+                  padding: '8px 12px',
+                  backgroundColor: COLORS.secondary,
+                  color: 'white',
+                  border: 'none',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  transition: 'all 0.2s'
+                }}
+                title="Сбросить масштаб"
+              >
+                Сброс
+              </button>
+
+              {zoomLevel > 1 && (
+                <span style={{
+                  fontSize: '11px',
+                  color: COLORS.textGray,
+                  marginLeft: '10px'
+                }}>
+                  🖱️ Зажмите для перемещения
+                </span>
+              )}
+            </div>
+
+            <div style={{
               width: '100%',
               flex: 1,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              overflow: 'hidden',
+              overflow: 'auto',
               minHeight: 0,
               backgroundColor: '#f0f0f0',
-              borderRadius: '12px'
-            }}>
+              cursor: zoomLevel > 1 ? 'grab' : 'default',
+              position: 'relative'
+            }}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+              onWheel={handleWheel}
+            >
               {!imageError[selectedDocument.id] ? (
-                <img
-                  src={selectedDocument.imagePath}
-                  alt={selectedDocument.title}
-                  style={{
-                    maxWidth: '100%',
-                    maxHeight: '100%',
-                    width: 'auto',
-                    height: 'auto',
-                    objectFit: 'contain'
-                  }}
-                  onError={() => handleImageError(selectedDocument.id)}
-                />
+                <div style={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  overflow: 'hidden'
+                }}>
+                  <img
+                    src={selectedDocument.imagePath}
+                    alt={selectedDocument.title}
+                    style={{
+                      transform: `scale(${zoomLevel}) translate(${imagePosition.x / zoomLevel}px, ${imagePosition.y / zoomLevel}px)`,
+                      transition: isDragging ? 'none' : 'transform 0.2s ease-out',
+                      maxWidth: '100%',
+                      maxHeight: '100%',
+                      width: 'auto',
+                      height: 'auto',
+                      objectFit: 'contain',
+                      cursor: zoomLevel > 1 ? 'grab' : 'default'
+                    }}
+                    onError={() => handleImageError(selectedDocument.id)}
+                    draggable={false}
+                  />
+                </div>
               ) : (
                 <div style={{
                   textAlign: 'center',
@@ -299,6 +474,17 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
                   <p>Изображение не найдено</p>
                 </div>
               )}
+            </div>
+            <div style={{
+              padding: '10px',
+              fontSize: '11px',
+              color: COLORS.textGray,
+              textAlign: 'center',
+              flexShrink: 0,
+              borderTop: `1px solid ${COLORS.borderGray}`,
+              backgroundColor: '#fafafa'
+            }}>
+              💡 Колесико мыши для масштабирования | {zoomLevel > 1 ? '🖱️ Зажмите левую кнопку мыши для перемещения' : 'Увеличьте изображение для перемещения'}
             </div>
           </div>
         ) : (

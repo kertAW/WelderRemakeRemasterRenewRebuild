@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
+
 const COLORS = {
   primary: '#7b61ff',
   secondary: '#8a2be2',
@@ -528,7 +529,6 @@ const ViewTestPage: React.FC<ViewTestPageProps> = ({ onBack }) => {
           )}
         </div>
 
-        {/* Список тестов */}
         <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
           {filteredTests.length === 0 ? (
             <div style={{
