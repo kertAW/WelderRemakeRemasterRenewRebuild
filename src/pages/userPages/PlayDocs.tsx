@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { showGlobalNotification } from '../../App';
 
+
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
@@ -51,22 +52,22 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
     input.type = 'file';
     input.accept = '.mp4,.webm,.ogg,.mov,.avi';
     input.multiple = true;
-    
+
     input.onchange = (event) => {
       const files = (event.target as HTMLInputElement).files;
       if (files && files.length > 0) {
         console.log('Выбраны видео файлы:', files);
-        
+
         for (let i = 0; i < files.length; i++) {
           const file = files[i];
-          
+
           const fullPath = (file as any).path || file.webkitRelativePath || file.name;
-          
+
           showGlobalNotification(`Выбран файл: ${fullPath}`, 'success');
           console.log(`Файл ${i + 1}: ${fullPath}`);
-          
+
           const videoUrl = URL.createObjectURL(file);
-          
+
           const newVideo: VideoDocument = {
             id: documents.length + i + 1,
             title: file.name.replace(/\.(mp4|webm|ogg|mov|avi)$/i, ''),
@@ -75,7 +76,7 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
             date: new Date().toLocaleDateString('ru-RU'),
             fileName: file.name
           };
-          
+
           setDocuments(prev => [...prev, newVideo]);
           if (i === 0 && documents.length === 0) {
             setSelectedDocument(newVideo);
@@ -83,7 +84,7 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
         }
       }
     };
-    
+
     input.click();
   };
 
@@ -91,31 +92,31 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
     const loadVideos = async () => {
       try {
         setIsLoading(true);
-        
+
         const videoModules = import.meta.glob('/src/assets/theoryVideo/*.{mp4,webm,ogg}', {
           eager: true,
           query: '?url',
           import: 'default'
         });
-        
+
         const videoPaths = Object.keys(videoModules);
-        
+
         if (videoPaths.length === 0) {
           console.warn('No video files found in src/assets/theoryVideo');
           setIsLoading(false);
           return;
         }
-        
+
         const loadedDocuments: VideoDocument[] = videoPaths.map((path, index) => {
           const fileName = path.split('/').pop() || '';
           const videoUrl = videoModules[path] as string;
-          
+
           const title = fileName
             .replace(/\.(mp4|webm|ogg)$/i, '')
             .replace(/-/g, ' ')
             .replace(/_/g, ' ')
             .replace(/\b\w/g, (char) => char.toUpperCase());
-          
+
           return {
             id: index + 1,
             title: title,
@@ -125,7 +126,7 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
             fileName: fileName
           };
         });
-        
+
         setDocuments(loadedDocuments);
         if (loadedDocuments.length > 0) {
           setSelectedDocument(loadedDocuments[0]);
@@ -146,12 +147,17 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
 
   if (isLoading) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
         height: '100vh',
-        fontFamily: 'sans-serif'
+        width: '100%',
+        fontFamily: 'sans-serif',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        backgroundColor: '#f5f5f5'
       }}>
         <p>Загрузка видео...</p>
       </div>
@@ -160,15 +166,20 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
 
   if (documents.length === 0) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
         height: '100vh',
+        width: '100%',
         fontFamily: 'sans-serif',
-        flexDirection: 'column'
+        flexDirection: 'column',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        backgroundColor: '#f5f5f5'
       }}>
-        <div style={{ 
+        <div style={{
           textAlign: 'center',
           padding: '40px',
           backgroundColor: COLORS.backgroundLight,
@@ -191,7 +202,7 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
                 borderRadius: '8px',
                 cursor: 'pointer',
                 fontWeight: '500',
-                marginRight: '10px'
+                marginRight: '10px',
               }}
             >
               + Добавить видео
@@ -217,12 +228,18 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
   }
 
   return (
-    <div style={{ 
-      display: 'flex', 
-      height: '100vh', 
+    <div style={{
+      display: 'flex',
+      height: '100vh',
       width: '100%',
       fontFamily: 'sans-serif',
-      backgroundColor: '#f5f5f5'
+      backgroundColor: '#f5f5f5',
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      overflow: 'hidden'
     }}>
       <div style={{
         width: '300px',
@@ -231,6 +248,7 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
         borderRight: `1px solid ${COLORS.borderGray}`,
         display: 'flex',
         flexDirection: 'column',
+        height: '100%',
         overflow: 'hidden'
       }}>
         <div style={{
@@ -241,9 +259,6 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
           alignItems: 'center',
           flexShrink: 0
         }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
-            Видео ({documents.length})
-          </h2>
           <button
             onClick={handleBack}
             style={{
@@ -261,8 +276,11 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
           >
             ←
           </button>
+          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
+            Видео ({documents.length})
+          </h2>
         </div>
-        
+
         <div style={{
           flex: 1,
           overflowY: 'auto',
@@ -308,17 +326,17 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        padding: '20px',
         backgroundColor: COLORS.white,
-        overflow: 'auto'
+        height: '100%',
+        overflow: 'hidden'
       }}>
         <div style={{
           width: '100%',
           display: 'flex',
-          justifyContent: 'flex-end',
-          marginBottom: '16px',
+          marginLeft: '86%',
+          padding: '12px 20px',
+          borderBottom: `1px solid ${COLORS.borderGray}`,
+          backgroundColor: COLORS.white,
           flexShrink: 0
         }}>
           {isAdmin && (
@@ -336,7 +354,8 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
                 transition: 'all 0.2s ease',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px'
+                gap: '6px',
+                fontFamily: 'inherit'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
@@ -346,63 +365,74 @@ const PlayDocs: React.FC<PlayDocsProps> = ({ onBack, isAdmin = false }) => {
               }}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16">
-                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z" />
               </svg>
               Добавить видео
             </button>
           )}
         </div>
 
-        {selectedDocument ? (
-          <div style={{
-            width: '100%',
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            textAlign: 'center'
-          }}>
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'auto',
+          padding: '20px',
+          backgroundColor: '#f0f0f0',
+          minHeight: 0
+        }}>
+          {selectedDocument ? (
             <div style={{
               width: '100%',
-              flex: 1,
+              height: '100%',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'auto',
-              minHeight: 0,
-              backgroundColor: '#f0f0f0',
-              borderRadius: '12px'
+              textAlign: 'center'
             }}>
-              <video
-                key={selectedDocument.videoPath}
-                controls
-                autoPlay
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'contain',
-                  borderRadius: '12px'
-                }}
-              >
-                <source 
-                  src={selectedDocument.videoPath} 
-                  type={`video/${selectedDocument.fileName.split('.').pop()}`}
-                />
-                Ваш браузер не поддерживает видео тег.
-              </video>
+              <div style={{
+                width: '100%',
+                flex: 1,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'auto',
+                minHeight: 0,
+                backgroundColor: '#000',
+                borderRadius: '12px'
+              }}>
+                <video
+                  key={selectedDocument.videoPath}
+                  controls
+                  autoPlay
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain',
+                    borderRadius: '12px'
+                  }}
+                >
+                  <source
+                    src={selectedDocument.videoPath}
+                    type={`video/${selectedDocument.fileName.split('.').pop()}`}
+                  />
+                  Ваш браузер не поддерживает видео тег.
+                </video>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100%',
-            color: COLORS.textGray
-          }}>
-            <p>Выберите видео из списка слева</p>
-          </div>
-        )}
+          ) : (
+            <div style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              height: '100%',
+              color: COLORS.textGray
+            }}>
+              <p>Выберите видео из списка слева</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

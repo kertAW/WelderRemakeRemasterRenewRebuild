@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { showGlobalNotification } from '../../App';
 
+
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
@@ -24,8 +25,9 @@ const COLORS = {
 interface Question {
   id: number;
   text: string;
+  type?: 'single' | 'multiple' | 'text';
   options: string[];
-  correctAnswer: number[];
+  correctAnswer: number[] | string;
 }
 
 interface Test {
@@ -34,6 +36,7 @@ interface Test {
   description?: string;
   questions: Question[];
   createdAt: Date;
+  mode?: 'single' | 'multiple';
 }
 
 interface TestData {
@@ -46,6 +49,7 @@ interface TestData {
   errors?: string;
   grade?: string;
   testData?: Test;
+  mode?: 'single' | 'multiple';
 }
 
 interface TestPageProps {
@@ -59,7 +63,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
   const [historyData, setHistoryData] = useState<TestData[]>([]);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [currentTest, setCurrentTest] = useState<Test | null>(null);
-  const [selectedAnswers, setSelectedAnswers] = useState<number[][]>([]);
+  const [selectedAnswers, setSelectedAnswers] = useState<(number[] | string)[]>([]);
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   const handleBack = () => {
@@ -101,9 +105,12 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
         const tests: Test[] = parsed.map((test: any) => ({
           ...test,
           createdAt: new Date(test.createdAt),
+          mode: test.mode || 'multiple',
           questions: test.questions.map((q: any) => ({
             ...q,
-            correctAnswer: Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer]
+            type: q.type || (q.options && q.options.length > 0 ? 'single' : 'text'),
+            correctAnswer: q.type === 'text' ? (q.correctAnswer || '') : 
+              (Array.isArray(q.correctAnswer) ? q.correctAnswer : [q.correctAnswer])
           }))
         }));
         
@@ -113,8 +120,9 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
             id: index + 1,
             testName: test.title,
             testId: test.id,
-            status: isCompleted ? 'Пройден' : 'Не начат',
-            action: isCompleted ? null : (
+            mode: test.mode || 'multiple',
+            status: test.mode === 'single' && isCompleted ? 'Пройден' : 'Не начат',
+            action: (test.mode === 'single' && isCompleted) ? null : (
               <button
                 key={test.id}
                 onClick={() => openTestModal(test)}
@@ -125,13 +133,14 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                   border: 'none',
                   borderRadius: '6px',
                   cursor: 'pointer',
-                  fontSize: '12px',
+                  fontSize: '14px',
+                  fontWeight: '500',
                   transition: 'background-color 0.2s'
                 }}
                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.primaryHover}
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.primary}
               >
-                Начать
+                {test.mode === 'single' && isCompleted ? 'Пройден' : 'Начать'}
               </button>
             ),
             testData: test
@@ -155,7 +164,9 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
           testName: item.testTitle,
           correctAnswers: `${item.correct}/${item.totalAnswered}`,
           errors: `${item.totalAnswered - item.correct}`,
-          grade: `${Math.round((item.correct / item.totalAnswered) * 100)}%`
+          grade: item.totalAnswered > 0 
+            ? `${Math.round((item.correct / item.totalAnswered) * 100)}%` 
+            : '0%'
         }));
         setHistoryData(historyTests);
       }
@@ -171,22 +182,36 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
 
   const openTestModal = (test: Test) => {
     setCurrentTest(test);
-    setSelectedAnswers(test.questions.map(() => []));
+    setSelectedAnswers(test.questions.map((q) => {
+      if (q.type === 'text') {
+        return '';
+      }
+      return [];
+    }));
     setIsTestModalOpen(true);
   };
 
   const handleAnswerSelect = (questionIndex: number, answerIndex: number) => {
     const newAnswers = [...selectedAnswers];
     const currentAnswers = newAnswers[questionIndex];
-    const answerIndexPos = currentAnswers.indexOf(answerIndex);
     
-    if (answerIndexPos === -1) {
-      currentAnswers.push(answerIndex);
-    } else {
-      currentAnswers.splice(answerIndexPos, 1);
+    if (Array.isArray(currentAnswers)) {
+      const answerIndexPos = currentAnswers.indexOf(answerIndex);
+      
+      if (answerIndexPos === -1) {
+        currentAnswers.push(answerIndex);
+      } else {
+        currentAnswers.splice(answerIndexPos, 1);
+      }
+      
+      newAnswers[questionIndex] = [...currentAnswers];
+      setSelectedAnswers(newAnswers);
     }
-    
-    newAnswers[questionIndex] = [...currentAnswers];
+  };
+
+  const handleTextAnswerChange = (questionIndex: number, value: string) => {
+    const newAnswers = [...selectedAnswers];
+    newAnswers[questionIndex] = value;
     setSelectedAnswers(newAnswers);
   };
 
@@ -196,21 +221,40 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       let totalAnswered = 0;
       
       currentTest.questions.forEach((question, index) => {
-        const userAnswers = selectedAnswers[index];
-        if (userAnswers.length > 0) {
-          totalAnswered++;
-          const correctAnswers = question.correctAnswer;
-          const sortedUserAnswers = [...userAnswers].sort((a, b) => a - b);
-          const sortedCorrectAnswers = [...correctAnswers].sort((a, b) => a - b);
-          const isCorrect = sortedUserAnswers.length === sortedCorrectAnswers.length && 
-            sortedUserAnswers.every((ans, i) => ans === sortedCorrectAnswers[i]);
-          if (isCorrect) {
-            correctCount++;
+        if (question.type === 'text') {
+          const userAnswer = selectedAnswers[index] as string;
+          if (userAnswer && userAnswer.trim() !== '') {
+            totalAnswered++;
+            const correctAnswer = typeof question.correctAnswer === 'string' 
+              ? question.correctAnswer 
+              : Array.isArray(question.correctAnswer) && question.correctAnswer.length > 0 
+                ? question.correctAnswer[0] 
+                : '';
+            
+            if (typeof correctAnswer === 'string' && 
+                userAnswer.trim().toLowerCase() === correctAnswer.trim().toLowerCase()) {
+              correctCount++;
+            }
+          }
+        } else {
+          const userAnswers = selectedAnswers[index] as number[];
+          if (userAnswers.length > 0) {
+            totalAnswered++;
+            const correctAnswers = Array.isArray(question.correctAnswer) 
+              ? question.correctAnswer as number[] 
+              : [question.correctAnswer as number];
+            const sortedUserAnswers = [...userAnswers].sort((a, b) => a - b);
+            const sortedCorrectAnswers = [...correctAnswers].sort((a, b) => a - b);
+            const isCorrect = sortedUserAnswers.length === sortedCorrectAnswers.length && 
+              sortedUserAnswers.every((ans, i) => ans === sortedCorrectAnswers[i]);
+            if (isCorrect) {
+              correctCount++;
+            }
           }
         }
       });
-      
-      const percentage = totalAnswered > 0 ? (correctCount / totalAnswered) * 100 : 0;
+
+      const percentage = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
      
       const historyItem = {
         testTitle: currentTest.title,
@@ -228,11 +272,18 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       history.unshift(historyItem);
       localStorage.setItem('test_history', JSON.stringify(history));
      
-      saveCompletedTest(currentTest.id);
+      if (currentTest.mode === 'single') {
+        saveCompletedTest(currentTest.id);
+      }
       
-      const message = totalAnswered === currentTest.questions.length 
-        ? `Тест завершен! Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`
-        : `Тест завершен! Отвечено на ${totalAnswered} из ${currentTest.questions.length} вопросов. Результат: ${correctCount}/${totalAnswered} (${Math.round(percentage)}%)`;
+      let message;
+      if (totalAnswered === 0) {
+        message = `Тест завершен! Вы не ответили ни на один вопрос. Результат: 0%`;
+      } else if (totalAnswered === currentTest.questions.length) {
+        message = `Тест завершен! Результат: ${correctCount}/${totalAnswered} (${percentage}%)`;
+      } else {
+        message = `Тест завершен! Отвечено на ${totalAnswered} из ${currentTest.questions.length} вопросов. Результат: ${correctCount}/${totalAnswered} (${percentage}%)`;
+      }
       
       showGlobalNotification(message, 'success');
      
@@ -249,10 +300,14 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
   };
 
   const getAnsweredCount = () => {
-    return selectedAnswers.filter(a => a.length > 0).length;
+    return selectedAnswers.filter(a => {
+      if (Array.isArray(a)) {
+        return a.length > 0;
+      }
+      return typeof a === 'string' && a.trim() !== '';
+    }).length;
   };
 
-  // Render test modal
   if (isTestModalOpen && currentTest) {
     return (
       <div
@@ -302,7 +357,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
               <p style={{ 
                 margin: '10px 0 0 0', 
                 color: COLORS.textGray, 
-                fontSize: '13px',
+                fontSize: '14px',
                 textAlign: 'center'
               }}>
                 {currentTest.description}
@@ -359,65 +414,122 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                 style={{ 
                   marginBottom: '30px',
                   padding: '20px',
-                  backgroundColor: selectedAnswers[qIndex]?.length > 0 ? COLORS.backgroundLight : COLORS.white,
+                  backgroundColor: (
+                    Array.isArray(selectedAnswers[qIndex]) 
+                      ? selectedAnswers[qIndex].length > 0 
+                      : typeof selectedAnswers[qIndex] === 'string' && selectedAnswers[qIndex].trim() !== ''
+                  ) ? COLORS.backgroundLight : COLORS.white,
                   borderRadius: '12px',
-                  border: `1px solid ${selectedAnswers[qIndex]?.length > 0 ? COLORS.primary : COLORS.borderGray}`,
+                  border: `1px solid ${
+                    (Array.isArray(selectedAnswers[qIndex]) 
+                      ? selectedAnswers[qIndex].length > 0 
+                      : typeof selectedAnswers[qIndex] === 'string' && selectedAnswers[qIndex].trim() !== ''
+                    ) ? COLORS.primary : COLORS.borderGray}`,
                   transition: 'all 0.2s ease'
                 }}
               >
                 <h3 style={{
-                  fontSize: '15px',
+                  fontSize: '16px',
                   fontWeight: '600',
                   color: '#333',
                   marginBottom: '15px'
                 }}>
                   {qIndex + 1}. {question.text}
+                  {question.type === 'text' && (
+                    <span style={{
+                      fontSize: '12px',
+                      color: COLORS.textGray,
+                      marginLeft: '8px',
+                      fontWeight: 'normal'
+                    }}>
+                      (текстовый ответ)
+                    </span>
+                  )}
+                  {question.type === 'multiple' && (
+                    <span style={{
+                      fontSize: '12px',
+                      color: COLORS.textGray,
+                      marginLeft: '8px',
+                      fontWeight: 'normal'
+                    }}>
+                      (несколько вариантов)
+                    </span>
+                  )}
                 </h3>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                  {question.options.map((option, optIndex) => {
-                    const isChecked = selectedAnswers[qIndex]?.includes(optIndex) || false;
-                    return (
-                      <label
-                        key={optIndex}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '12px',
-                          padding: '10px',
-                          borderRadius: '8px',
-                          border: `1px solid ${isChecked ? COLORS.primary : COLORS.borderGray}`,
-                          backgroundColor: isChecked ? COLORS.backgroundLight : 'transparent',
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease'
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isChecked) {
-                            e.currentTarget.style.backgroundColor = COLORS.documentHover;
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isChecked) {
-                            e.currentTarget.style.backgroundColor = 'transparent';
-                          }
-                        }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => handleAnswerSelect(qIndex, optIndex)}
+                {question.type === 'text' ? (
+                  <div>
+                    <input
+                      type="text"
+                      value={typeof selectedAnswers[qIndex] === 'string' ? selectedAnswers[qIndex] as string : ''}
+                      onChange={(e) => handleTextAnswerChange(qIndex, e.target.value)}
+                      placeholder="Введите ваш ответ..."
+                      style={{
+                        width: '100%',
+                        padding: '12px 16px',
+                        borderRadius: '8px',
+                        border: `1.5px solid ${COLORS.borderGray}`,
+                        fontSize: '14px',
+                        fontFamily: 'inherit',
+                        outline: 'none',
+                        boxSizing: 'border-box',
+                        transition: 'border-color 0.2s ease',
+                      }}
+                      onFocus={(e) => {
+                        e.currentTarget.style.borderColor = COLORS.primary;
+                      }}
+                      onBlur={(e) => {
+                        e.currentTarget.style.borderColor = COLORS.borderGray;
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {question.options.map((option, optIndex) => {
+                      const currentAnswers = selectedAnswers[qIndex];
+                      const isChecked = Array.isArray(currentAnswers) && currentAnswers.includes(optIndex);
+                      return (
+                        <label
+                          key={optIndex}
                           style={{
-                            width: '16px',
-                            height: '16px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            padding: '10px',
+                            borderRadius: '8px',
+                            border: `1px solid ${isChecked ? COLORS.primary : COLORS.borderGray}`,
+                            backgroundColor: isChecked ? COLORS.backgroundLight : 'transparent',
                             cursor: 'pointer',
-                            accentColor: COLORS.primary
+                            transition: 'all 0.2s ease'
                           }}
-                        />
-                        <span style={{ fontSize: '14px', color: '#333', flex: 1 }}>{option}</span>
-                      </label>
-                    );
-                  })}
-                </div>
+                          onMouseEnter={(e) => {
+                            if (!isChecked) {
+                              e.currentTarget.style.backgroundColor = COLORS.documentHover;
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!isChecked) {
+                              e.currentTarget.style.backgroundColor = 'transparent';
+                            }
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleAnswerSelect(qIndex, optIndex)}
+                            style={{
+                              width: '18px',
+                              height: '18px',
+                              cursor: 'pointer',
+                              accentColor: COLORS.primary
+                            }}
+                          />
+                          <span style={{ fontSize: '14px', color: '#333', flex: 1 }}>{option}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -435,13 +547,13 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
               <button
                 onClick={handleSubmitTest}
                 style={{
-                  padding: '10px 32px',
+                  padding: '12px 32px',
                   backgroundColor: COLORS.primaryDark,
                   color: COLORS.white,
                   border: 'none',
                   borderRadius: '8px',
                   cursor: 'pointer',
-                  fontSize: '14px',
+                  fontSize: '16px',
                   fontWeight: '600',
                   transition: 'all 0.2s ease'
                 }}
@@ -462,8 +574,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       </div>
     );
   }
-
-  // Main page render
+  
   return (
     <div style={{
       display: 'flex',
@@ -473,7 +584,17 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
       fontFamily: 'sans-serif',
       backgroundColor: '#f5f5f5',
       padding: '20px',
-      boxSizing: 'border-box'
+      boxSizing: 'border-box',
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      overflow: 'hidden',
+      userSelect: 'none',
+      WebkitUserSelect: 'none',
+      MozUserSelect: 'none',
+      msUserSelect: 'none',
     }}>
       <div style={{
         display: 'flex',
@@ -522,7 +643,7 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
               boxShadow: activeTab === 'works' ? '0 2px 8px rgba(123, 97, 255, 0.2)' : 'none'
             }}
           >
-            Работы студента
+            Работы обучающегося
           </button>
           <button
             onClick={() => setActiveTab('history')}
@@ -549,7 +670,8 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
         backgroundColor: COLORS.white,
         borderRadius: '12px',
         overflow: 'auto',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+        minHeight: 0
       }}>
         <table style={{
           width: '100%',
@@ -565,6 +687,9 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                 <>
                   <th style={{ padding: '16px 12px', textAlign: 'left', fontWeight: '600', color: COLORS.primary, borderBottom: `1px solid ${COLORS.borderGray}`, fontSize: '14px' }}>
                     Название теста
+                  </th>
+                  <th style={{ padding: '16px 12px', textAlign: 'left', fontWeight: '600', color: COLORS.primary, borderBottom: `1px solid ${COLORS.borderGray}`, fontSize: '14px' }}>
+                    Режим
                   </th>
                   <th style={{ padding: '16px 12px', textAlign: 'left', fontWeight: '600', color: COLORS.primary, borderBottom: `1px solid ${COLORS.borderGray}`, fontSize: '14px' }}>
                     Статус
@@ -607,15 +732,28 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                       e.currentTarget.style.backgroundColor = 'transparent';
                     }}
                   >
-                    <td style={{ padding: '12px', color: COLORS.textGray }}>
+                    <td style={{ padding: '12px', color: COLORS.textGray, fontSize: '14px', userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>
                       {test.testName}
                     </td>
-                    <td style={{ padding: '12px' }}>
+                    <td style={{ padding: '12px', userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>
                       <span style={{
                         display: 'inline-block',
-                        padding: '2px 8px',
+                        padding: '4px 12px',
                         borderRadius: '12px',
-                        fontSize: '11px',
+                        fontSize: '13px',
+                        fontWeight: '500',
+                        backgroundColor: test.mode === 'single' ? '#e3f2fd' : '#f3e5f5',
+                        color: test.mode === 'single' ? '#1565c0' : COLORS.secondary
+                      }}>
+                        {test.mode === 'single' ? 'Одноразовый' : 'Многоразовый'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px', userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>
+                      <span style={{
+                        display: 'inline-block',
+                        padding: '4px 12px',
+                        borderRadius: '12px',
+                        fontSize: '13px',
                         fontWeight: '500',
                         backgroundColor: test.status === 'Пройден' ? '#e8f5e9' : '#fff3e0',
                         color: test.status === 'Пройден' ? COLORS.success : '#f57c00'
@@ -640,13 +778,27 @@ const TestPage: React.FC<TestPageProps> = ({ onBack }) => {
                       e.currentTarget.style.backgroundColor = 'transparent';
                     }}
                   >
-                    <td style={{ padding: '12px', color: COLORS.textGray }}>{test.testName}</td>
-                    <td style={{ padding: '12px', color: COLORS.textGray }}>{test.correctAnswers}</td>
-                    <td style={{ padding: '12px', color: COLORS.textGray }}>{test.errors}</td>
-                    <td style={{ padding: '12px', color: COLORS.textGray }}>{test.grade}</td>
+                    <td style={{ padding: '12px', color: COLORS.textGray, fontSize: '14px', userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{test.testName}</td>
+                    <td style={{ padding: '12px', color: COLORS.textGray, fontSize: '14px', userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{test.correctAnswers}</td>
+                    <td style={{ padding: '12px', color: COLORS.textGray, fontSize: '14px', userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{test.errors}</td>
+                    <td style={{ padding: '12px', color: COLORS.textGray, fontSize: '14px', userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{test.grade}</td>
                   </tr>
                 ))
             }
+            {activeTab === 'works' && worksData.length === 0 && (
+              <tr>
+                <td colSpan={4} style={{ padding: '40px', textAlign: 'center', color: COLORS.textGray, fontSize: '14px' }}>
+                  Нет доступных тестов
+                </td>
+              </tr>
+            )}
+            {activeTab === 'history' && historyData.length === 0 && (
+              <tr>
+                <td colSpan={4} style={{ padding: '40px', textAlign: 'center', color: COLORS.textGray, fontSize: '14px' }}>
+                  История прохождений пуста
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

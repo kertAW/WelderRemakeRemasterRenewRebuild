@@ -266,6 +266,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
     <>
       <div
         onClick={onClose}
+        className="welding-modal"
         style={{
           position: 'fixed',
           top: 0,
@@ -281,6 +282,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
+          className="welding-modal"
           style={{
             backgroundColor: COLORS.white,
             borderRadius: '16px',
@@ -295,7 +297,9 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             overflow: 'hidden',
           }}
         >
+          {/* Заголовок - выделение запрещено */}
           <div
+            data-no-select="true"
             style={{
               padding: '16px 20px',
               borderBottom: `1px solid ${COLORS.borderGray}`,
@@ -339,7 +343,9 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             </button>
           </div>
 
+          {/* Табы - выделение запрещено */}
           <div
+            data-no-select="true"
             style={{
               display: 'flex',
               borderBottom: `1px solid ${COLORS.borderGray}`,
@@ -382,7 +388,10 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             </button>
           </div>
 
+          {/* Контент - выделение разрешено */}
           <div
+            className="weld-content"
+            data-selectable="true"
             style={{
               flex: 1,
               overflowY: 'auto',
@@ -391,11 +400,11 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
             }}
-            className="hide-scrollbar"
           >
             {activeTab === 'params' && (
               <>
                 <div
+                  data-no-select="true"
                   style={{
                     display: 'flex',
                     justifyContent: 'center',
@@ -454,6 +463,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                   {paramsItems.map((item, index) => (
                     <div
                       key={index}
+                      data-selectable="true"
                       style={{
                         border: `1px solid ${COLORS.primary}`,
                         borderRadius: '10px',
@@ -486,6 +496,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                   ))}
 
                   <div
+                    data-selectable="true"
                     style={{
                       border: `1px solid ${COLORS.primary}`,
                       borderRadius: '16px',
@@ -526,6 +537,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             {activeTab === 'charts' && (
               <div style={{ width: '100%' }}>
                 <div
+                  data-no-select="true"
                   style={{
                     display: 'flex',
                     gap: '8px',
@@ -566,6 +578,7 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
                 </div>
 
                 <h3
+                  data-selectable="true"
                   style={{
                     fontSize: '14px',
                     fontWeight: '500',
@@ -692,7 +705,9 @@ const WeldingDetailsModal: React.FC<WeldingDetailsModalProps> = ({
             )}
           </div>
 
+          {/* Футер - выделение запрещено */}
           <div
+            data-no-select="true"
             style={{
               padding: '16px 20px',
               borderTop: `1px solid ${COLORS.borderGray}`,

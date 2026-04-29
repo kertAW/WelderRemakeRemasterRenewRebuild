@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 const COLORS = {
@@ -36,6 +36,17 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
   const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
   const [imageError, setImageError] = useState<Record<number, boolean>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [zoom, setZoom] = useState(100);
+  const [imagePosition, setImagePosition] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const imageContainerRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    setZoom(100);
+    setImagePosition({ x: 0, y: 0 });
+  }, [selectedDocument?.id]);
 
   const handleBack = () => {
     if (onBack) {
@@ -106,6 +117,93 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
     setImageError(prev => ({ ...prev, [docId]: true }));
   }, []);
 
+
+  const handleZoomIn = () => {
+    setZoom(prev => {
+      const newZoom = Math.min(prev + 10, 300);
+      if (newZoom <= 100) {
+        setImagePosition({ x: 0, y: 0 });
+      }
+      return newZoom;
+    });
+  };
+
+  const handleZoomOut = () => {
+    setZoom(prev => {
+      const newZoom = Math.max(prev - 10, 10);
+      if (newZoom <= 100) {
+        setImagePosition({ x: 0, y: 0 });
+      }
+      return newZoom;
+    });
+  };
+
+  const handleZoomReset = () => {
+    setZoom(100);
+    setImagePosition({ x: 0, y: 0 });
+  };
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (zoom > 100) {
+      setIsDragging(true);
+      setDragStart({
+        x: e.clientX - imagePosition.x,
+        y: e.clientY - imagePosition.y
+      });
+      e.preventDefault();
+    }
+  };
+
+  const handleMouseMove = (e: React.MouseEvent) => {
+    if (isDragging && zoom > 100) {
+      const newX = e.clientX - dragStart.x;
+      const newY = e.clientY - dragStart.y;
+      setImagePosition({ x: newX, y: newY });
+    }
+  };
+
+  const handleMouseUp = () => {
+    setIsDragging(false);
+  };
+
+
+  useEffect(() => {
+    if (zoom <= 100) {
+      setImagePosition({ x: 0, y: 0 });
+    }
+  }, [zoom]);
+
+
+  const handleWheel = useCallback((e: React.WheelEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    const delta = e.deltaY > 0 ? -10 : 10;
+    setZoom(prev => {
+      const newZoom = Math.max(10, Math.min(300, prev + delta));
+      if (newZoom <= 100) {
+        setImagePosition({ x: 0, y: 0 });
+      }
+      return newZoom;
+    });
+  }, []);
+
+
+  useEffect(() => {
+    const container = imageContainerRef.current;
+    if (!container) return;
+
+    const preventScroll = (e: WheelEvent) => {
+      e.preventDefault();
+    };
+
+    container.addEventListener('wheel', preventScroll, { passive: false });
+
+    return () => {
+      container.removeEventListener('wheel', preventScroll);
+    };
+  }, []);
+
   if (isLoading) {
     return (
       <div style={{ 
@@ -166,8 +264,10 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
       height: '100vh', 
       width: '100%',
       fontFamily: 'sans-serif',
-      backgroundColor: '#f5f5f5'
+      backgroundColor: '#f5f5f5',
+      overflow: 'hidden'
     }}>
+
       <div style={{
         width: '300px',
         minWidth: '300px',
@@ -185,10 +285,7 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
           alignItems: 'center',
           flexShrink: 0
         }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
-            Изображения ({documents.length})
-          </h2>
-          <button
+           <button
             onClick={handleBack}
             style={{
               background: 'none',
@@ -205,6 +302,10 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
           >
             ←
           </button>
+          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
+            Изображения ({documents.length})
+          </h2>
+        
         </div>
         
         <div style={{
@@ -249,34 +350,139 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        padding: '20px',
         backgroundColor: COLORS.white,
-        overflow: 'auto'
+        overflow: 'hidden'
       }}>
-        {selectedDocument ? (
+
+        {selectedDocument && (
           <div style={{
-            width: '100%',
-            height: '100%',
+            padding: '10px 20px',
+            borderBottom: `1px solid ${COLORS.borderGray}`,
             display: 'flex',
-            flexDirection: 'column',
+            justifyContent: 'center',
             alignItems: 'center',
-            textAlign: 'center'
+            gap: '10px',
+            backgroundColor: '#fafafa',
+            flexShrink: 0
           }}>
-            <div style={{
-              width: '100%',
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-              minHeight: 0,
-              backgroundColor: '#f0f0f0',
-              borderRadius: '12px'
+            <button
+              onClick={handleZoomOut}
+              style={{
+                padding: '6px 12px',
+                backgroundColor: COLORS.white,
+                color: COLORS.primary,
+                border: `1px solid ${COLORS.primary}`,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '16px',
+                fontWeight: '600',
+                transition: 'all 0.2s',
+                minWidth: '36px'
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.backgroundLight}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.white}
+            >
+              −
+            </button>
+            
+            <span style={{ 
+              fontSize: '14px', 
+              fontWeight: '500', 
+              color: COLORS.primary,
+              minWidth: '60px',
+              textAlign: 'center'
             }}>
-              {!imageError[selectedDocument.id] ? (
+              {zoom}%
+            </span>
+            
+            <button
+              onClick={handleZoomIn}
+              style={{
+                padding: '6px 12px',
+                backgroundColor: COLORS.white,
+                color: COLORS.primary,
+                border: `1px solid ${COLORS.primary}`,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '16px',
+                fontWeight: '600',
+                transition: 'all 0.2s',
+                minWidth: '36px'
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.backgroundLight}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.white}
+            >
+              +
+            </button>
+            
+            <button
+              onClick={handleZoomReset}
+              style={{
+                padding: '6px 12px',
+                backgroundColor: COLORS.white,
+                color: COLORS.textGray,
+                border: `1px solid ${COLORS.borderGray}`,
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                transition: 'all 0.2s',
+                marginLeft: '8px'
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = COLORS.backgroundLight}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = COLORS.white}
+            >
+              Сбросить
+            </button>
+
+            <span style={{ 
+              fontSize: '11px', 
+              color: COLORS.textGray,
+              marginLeft: '8px'
+            }}>
+              (колесико мыши для зума)
+            </span>
+          </div>
+        )}
+
+
+        <div
+          ref={imageContainerRef}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          onWheel={handleWheel}
+          style={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+            minHeight: 0,
+            backgroundColor: '#e8e8e8',
+            cursor: zoom > 100 ? (isDragging ? 'grabbing' : 'grab') : 'default',
+            position: 'relative',
+            touchAction: 'none'
+          }}
+        >
+          {selectedDocument ? (
+            !imageError[selectedDocument.id] ? (
+              <div
+                style={{
+                  transform: `translate(${imagePosition.x}px, ${imagePosition.y}px) scale(${zoom / 100})`,
+                  transformOrigin: 'center center',
+                  transition: zoom <= 100 ? 'transform 0.3s ease' : 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  maxWidth: zoom <= 100 ? '100%' : 'none',
+                  maxHeight: zoom <= 100 ? '100%' : 'none',
+                  width: '100%',
+                  height: '100%'
+                }}
+              >
                 <img
+                  ref={imageRef}
                   src={selectedDocument.imagePath}
                   alt={selectedDocument.title}
                   style={{
@@ -284,35 +490,48 @@ const Docs: React.FC<DocsProps> = ({ onBack }) => {
                     maxHeight: '100%',
                     width: 'auto',
                     height: 'auto',
-                    objectFit: 'contain'
+                    objectFit: 'contain',
+                    pointerEvents: 'none',
+                    userSelect: 'none',
+                    WebkitUserSelect: 'none'
                   }}
+                  draggable={false}
                   onError={() => handleImageError(selectedDocument.id)}
                 />
-              ) : (
-                <div style={{
-                  textAlign: 'center',
-                  padding: '40px',
-                  backgroundColor: COLORS.backgroundLight,
-                  borderRadius: '12px',
-                  color: COLORS.textGray
-                }}>
-                  <p>Изображение не найдено</p>
-                </div>
-              )}
+              </div>
+            ) : (
+              <div style={{
+                textAlign: 'center',
+                padding: '40px',
+                backgroundColor: COLORS.backgroundLight,
+                borderRadius: '12px',
+                color: COLORS.textGray
+              }}>
+                <p>Изображение не найдено</p>
+              </div>
+            )
+          ) : (
+            <div style={{
+              color: COLORS.textGray,
+              textAlign: 'center'
+            }}>
+              <p>Выберите изображение из списка слева</p>
             </div>
-          </div>
-        ) : (
-          <div style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            height: '100%',
-            color: COLORS.textGray
-          }}>
-            <p>Выберите изображение из списка слева</p>
-          </div>
-        )}
+          )}
+        </div>
       </div>
+
+      <style>{`
+        body {
+          overflow: hidden;
+          margin: 0;
+          padding: 0;
+        }
+        
+        .docs-container {
+          overflow: hidden;
+        }
+      `}</style>
     </div>
   );
 };

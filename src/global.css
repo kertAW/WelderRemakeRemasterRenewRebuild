@@ -1,0 +1,61 @@
+html {
+  font-size: 13px;
+}
+
+body {
+  font-size: 13px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Принудительно устанавливаем минимальный размер для всех элементов */
+* {
+  font-size: inherit;
+}
+
+/* Переопределяем размеры для специфичных элементов */
+input, 
+button, 
+select, 
+textarea,
+label,
+span,
+p,
+div,
+a,
+li,
+td,
+th {
+  font-size: 14px !important;
+}
+
+/* Исключения для заголовков - можно оставить крупнее */
+h1 {
+  font-size: 22px !important;
+}
+
+h2 {
+  font-size: 18px !important;
+}
+
+h3 {
+  font-size: 16px !important;
+}
+
+h4 {
+  font-size: 15px !important;
+}
+
+h5, h6 {
+  font-size: 14px !important;
+}
+
+/* Для очень маленьких элементов можно использовать относительные размеры */
+small,
+.small-text,
+.text-muted {
+  font-size: 11px !important;
+}

@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Notification } from './components/Notification.tsx';
 
+
 export default function Home() {
   const navigate = useNavigate();
   const [login, setLogin] = useState('');
@@ -109,7 +110,7 @@ export default function Home() {
 
         <div style={{
           height: '3px',
-          backgroundColor: '#9d00ff',
+          backgroundColor: 'rgb(123, 97, 255)',
           marginBottom: '32px',
           borderRadius: '2px',
           width: '20%'
@@ -162,12 +163,12 @@ export default function Home() {
             style={{
               width: '100%',
               padding: '14px',
-              backgroundColor: '#9d00ff',
+              backgroundColor: 'rgb(123, 97, 255)',
               color: '#fff',
               borderRadius: '12px',
               fontSize: '16px',
               fontWeight: '600',
-              borderColor: '#9d00ff',
+              borderColor: 'rgb(123, 97, 255)',
               cursor: isLoading ? 'not-allowed' : 'pointer',
               opacity: isLoading ? 0.7 : 1,
               height: '50px'

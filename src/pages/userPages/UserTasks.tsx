@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+
 const COLORS = {
   primary: '#7b61ff',
   primaryHover: '#6b50e0',
@@ -179,8 +180,19 @@ const Dashboard: React.FC = () => {
           marginBottom: '20px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <div style={{ marginRight: '10px', fontWeight: '500' }}>{user.name}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="40"
+            height="40"
+            fill="currentColor"
+            style={{ color: COLORS.primary }}
+            viewBox="0 0 16 16"
+          >
+            <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+            <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
+          </svg>
+          <div style={{ fontWeight: '500', color: COLORS.textGray }}>{user.name}</div>
         </div>
         <div style={{ display: 'flex', gap: '15px', alignItems: 'center' }}>
           <button
@@ -218,21 +230,8 @@ const Dashboard: React.FC = () => {
               <path fillRule="evenodd" d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708z"/>
             </svg>
           </button>
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="40"
-            height="40"
-            fill="currentColor"
-            style={{ color: COLORS.primary, cursor: 'pointer' }}
-            viewBox="0 0 16 16"
-            onClick={handleProfileClick}
-          >
-            <path d="M11 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
-            <path d="M2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1v-1c0-1-1-4-6-4s-6 3-6 4v1a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" />
-          </svg>
         </div>
       </div>
-
       <div style={{ display: 'flex', gap: '10px', flexDirection: 'column', width: '100%' }}>
         <button
           onClick={handleAssignedTasksClick}
@@ -242,7 +241,7 @@ const Dashboard: React.FC = () => {
           onMouseDown={() => handleMouseDown('btn-Назначенные задания')}
           onMouseUp={handleMouseUp}
         >
-          Назначенные задания →
+          Назначенные задания
         </button>
         
         <button
@@ -253,7 +252,7 @@ const Dashboard: React.FC = () => {
           onMouseDown={() => handleMouseDown('btn-Назначенные тесты')}
           onMouseUp={handleMouseUp}
         >
-          Назначенные тесты →
+          Назначенные тесты
         </button>
       </div>
 

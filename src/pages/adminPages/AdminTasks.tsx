@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import StudentModal from '../../components/StudentModal';
 import AssignTaskModal, { AssignmentData } from '../../components/AssignTaskModal';
@@ -9,6 +9,7 @@ import ViewTestPage from './ViewTestPage';
 import Docs from '../userPages/Docs';
 import PdfDocs from '../userPages/PdfDocs';
 import PlayDocs from '../userPages/PlayDocs';
+
 
 const COLORS = {
   primary: '#7b61ff',
@@ -96,10 +97,10 @@ const generateChartData = (baseValue: number, amplitude: number, duration: numbe
   for (let time = 0; time <= duration; time += 5) {
     const variation = Math.sin(time / 20) * amplitude + Math.cos(time / 35) * (amplitude * 0.5);
     let value = baseValue + variation;
-    
+
     if (value < 0) value = 0;
     if (baseValue <= 100 && value > 100) value = 100;
-    
+
     points.push({ time, value: Number(value.toFixed(2)) });
   }
   return points;
@@ -134,7 +135,7 @@ const weldingTasksData: Record<number, WeldingTaskData> = {
     ArcLengthChart: generateChartData(0.13, 0.5, 200),
     WeldingVelocityChart: generateChartData(2.57, 1.2, 200),
   },
-  
+
   102: {
     WeldingTaskId: 33,
     AngleOX: 75.23456,
@@ -163,7 +164,7 @@ const weldingTasksData: Record<number, WeldingTaskData> = {
     ArcLengthChart: generateChartData(2.35, 0.8, 195),
     WeldingVelocityChart: generateChartData(4.12, 1.5, 195),
   },
-  
+
   103: {
     WeldingTaskId: 34,
     AngleOX: 88.12345,
@@ -192,7 +193,7 @@ const weldingTasksData: Record<number, WeldingTaskData> = {
     ArcLengthChart: generateChartData(1.23, 0.4, 185),
     WeldingVelocityChart: generateChartData(3.46, 1.0, 185),
   },
-  
+
   104: {
     WeldingTaskId: 35,
     AngleOX: 45.67890,
@@ -221,7 +222,7 @@ const weldingTasksData: Record<number, WeldingTaskData> = {
     ArcLengthChart: generateChartData(3.46, 0.7, 210),
     WeldingVelocityChart: generateChartData(8.77, 2.0, 210),
   },
-  
+
   105: {
     WeldingTaskId: 36,
     AngleOX: 0,
@@ -276,6 +277,12 @@ const worksData: Record<number, Work[]> = {
   ],
 };
 
+interface NotificationItem {
+  id: number;
+  message: string;
+  type: 'success' | 'error';
+}
+
 const loadTestsFromStorage = (): Test[] => {
   try {
     const saved = localStorage.getItem('welding_tests');
@@ -292,12 +299,87 @@ const loadTestsFromStorage = (): Test[] => {
   return [];
 };
 
+const NotificationStack: React.FC<{
+  notifications: NotificationItem[];
+  gap?: number;
+  topOffset?: number;
+}> = ({ notifications, gap = 80, topOffset = 20 }) => {
+  const [exitingIds, setExitingIds] = useState<Set<number>>(new Set());
+  const prevNotificationsRef = useRef<NotificationItem[]>([]);
+
+  useEffect(() => {
+    const prevIds = new Set(prevNotificationsRef.current.map(n => n.id));
+    const currentIds = new Set(notifications.map(n => n.id));
+
+    prevIds.forEach(id => {
+      if (!currentIds.has(id)) {
+        setExitingIds(prev => new Set(prev).add(id));
+        setTimeout(() => {
+          setExitingIds(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(id);
+            return newSet;
+          });
+        }, 300);
+      }
+    });
+
+    prevNotificationsRef.current = notifications;
+  }, [notifications]);
+
+  const visibleNotifications = notifications.filter(n => !exitingIds.has(n.id));
+  const notificationStyle = {
+    marginTop: '49px',
+  };
+
+  return (
+    <>
+      {notifications.map((notification, index) => {
+        const isExiting = exitingIds.has(notification.id);
+        const visibleIndex = visibleNotifications.indexOf(notification);
+
+        return (
+          <div
+            key={notification.id}
+            style={{
+              position: 'fixed',
+              top: `${topOffset + (isExiting ? index : visibleIndex) * gap}px`,
+              right: '20px',
+              zIndex: 10000 - index,
+              padding: '16px 24px',
+              borderRadius: '8px',
+              backgroundColor: '#fff',
+              border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+              fontSize: '16px',
+              fontWeight: 500,
+              color: '#333',
+              maxWidth: '300px',
+              lineHeight: '1.4',
+              fontFamily: 'sans-serif',
+              animation: isExiting ? 'slideOut 0.3s ease forwards' : 'slideIn 0.3s ease',
+              transition: 'top 0.3s ease',
+              opacity: isExiting ? 0 : 1,
+              ...notificationStyle,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+              <span>{notification.message}</span>
+            </div>
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
 const StudentsTable: React.FC<{
   students: Student[];
   selectedStudent: Student | null;
   onStudentClick: (student: Student) => void;
   onInfoClick: (student: Student) => void;
-}> = ({ students, selectedStudent, onStudentClick, onInfoClick }) => {
+  onDeleteStudent: (studentId: number) => void;
+}> = ({ students, selectedStudent, onStudentClick, onInfoClick, onDeleteStudent }) => {
   return (
     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
       <thead>
@@ -333,27 +415,27 @@ const StudentsTable: React.FC<{
             <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderBottom: `1px solid ${COLORS.borderGray}` }}>{student.groupNumber}</td>
             <td style={{ textAlign: 'center', padding: '8px', borderBottom: `1px solid ${COLORS.borderGray}` }}>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', justifyContent: 'center' }}>
-                <svg 
-                  xmlns="http://www.w3.org/2000/svg" 
-                  width="14" 
-                  height="14" 
-                  fill={COLORS.primary} 
-                  viewBox="0 0 16 16" 
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  fill={COLORS.primary}
+                  viewBox="0 0 16 16"
                   style={{ cursor: 'pointer' }}
                   onClick={(e) => {
                     e.stopPropagation();
                     onInfoClick(student);
                   }}
                 >
-                  <path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm8.93 4.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM8 5.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2"/>
+                  <path d="M0 2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm8.93 4.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM8 5.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2" />
                 </svg>
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill={COLORS.danger} viewBox="0 0 16 16" style={{ cursor: 'pointer' }}
                   onClick={(e) => {
                     e.stopPropagation();
-                    console.log(`Удалить студента: ${student.name}`);
+                    onDeleteStudent(student.id);
                   }}
                 >
-                  <path d="M11 1.5v1h3.5a.5.5 0 0 1 0 1h-.538l-.853 10.66A2 2 0 0 1 11.115 16h-6.23a2 2 0 0 1-1.994-1.84L2.038 3.5H1.5a.5.5 0 0 1 0-1H5v-1A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5m-5 0v1h4v-1a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5M4.5 5.029l.5 8.5a.5.5 0 1 0 .998-.06l-.5-8.5a.5.5 0 1 0-.998.06m6.53-.528a.5.5 0 0 0-.528.47l-.5 8.5a.5.5 0 0 0 .998.058l.5-8.5a.5.5 0 0 0-.47-.528M8 4.5a.5.5 0 0 0-.5.5v8.5a.5.5 0 0 0 1 0V5a.5.5 0 0 0-.5-.5"/>
+                  <path d="M11 1.5v1h3.5a.5.5 0 0 1 0 1h-.538l-.853 10.66A2 2 0 0 1 11.115 16h-6.23a2 2 0 0 1-1.994-1.84L2.038 3.5H1.5a.5.5 0 0 1 0-1H5v-1A1.5 1.5 0 0 1 6.5 0h3A1.5 1.5 0 0 1 11 1.5m-5 0v1h4v-1a.5.5 0 0 0-.5-.5h-3a.5.5 0 0 0-.5.5M4.5 5.029l.5 8.5a.5.5 0 1 0 .998-.06l-.5-8.5a.5.5 0 1 0-.998.06m6.53-.528a.5.5 0 0 0-.528.47l-.5 8.5a.5.5 0 0 0 .998.058l.5-8.5a.5.5 0 0 0-.47-.528M8 4.5a.5.5 0 0 0-.5.5v8.5a.5.5 0 0 0 1 0V5a.5.5 0 0 0-.5-.5" />
                 </svg>
               </div>
             </td>
@@ -364,31 +446,47 @@ const StudentsTable: React.FC<{
   );
 };
 
-const WorksTable: React.FC<{ works: Work[]; onViewWork: (work: Work) => void }> = ({ works, onViewWork }) => {
+const WorksTable: React.FC<{
+  works: Work[];
+  onViewWork: (work: Work) => void;
+  onDeleteWork: (workId: number) => void;
+}> = ({ works, onViewWork, onDeleteWork }) => {
+  const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+
   const getStatusStyle = (status: string) => {
     const styles: Record<string, { bg: string; color: string }> = {
       'Завершено': { bg: '#e8f5e9', color: COLORS.success },
       'В процессе': { bg: '#f3e5f5', color: COLORS.primary },
-      'Не начато': { bg: '#fff3e0', color: COLORS.warning },
+      'Не начато': { bg: '#fff3e0', color: '#e65100' },
     };
     const s = styles[status] || { bg: '#f5f5f5', color: '#666' };
     return { backgroundColor: s.bg, color: s.color, display: 'inline-block', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', fontWeight: '500' };
   };
 
+  const handleDelete = (workId: number) => {
+    if (deleteConfirm === workId) {
+      onDeleteWork(workId);
+      setDeleteConfirm(null);
+    } else {
+      setDeleteConfirm(workId);
+      setTimeout(() => setDeleteConfirm(null), 3000);
+    }
+  };
+
   return (
     <div style={{ overflowX: 'auto', width: '100%' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', minWidth: '1000px' }}>
+      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', minWidth: '1100px', userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>
         <thead>
           <tr>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Наименование</th>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Тип задания</th>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Тип сварки</th>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Заготовка</th>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Дата</th>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Статус</th>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Оценка</th>
-            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10 }}>Действие</th>
-           </tr>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Наименование</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Тип задания</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Тип сварки</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Заготовка</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Дата</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Статус</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, borderRight: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Оценка</th>
+            <th style={{ textAlign: 'center', padding: '8px', backgroundColor: '#fafafa', color: COLORS.textGray, fontWeight: '600', borderBottom: `1px solid ${COLORS.borderGray}`, position: 'sticky', top: 0, zIndex: 10, userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>Действия</th>
+          </tr>
         </thead>
         <tbody>
           {works.map((work) => (
@@ -398,46 +496,82 @@ const WorksTable: React.FC<{ works: Work[]; onViewWork: (work: Work) => void }> 
               onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.documentHover; }}
               onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
             >
-              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.name}</td>
-              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.taskType}</td>
-              <td style={{ textAlign: 'center', padding: '8px', color: '#333', maxWidth: '200px', wordWrap: 'break-word', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.weldType}</td>
-              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.workpiece}</td>
-              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>{work.date}</td>
-              <td style={{ textAlign: 'center', padding: '8px', borderRight: `1px solid ${COLORS.borderGray}` }}>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}`, userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{work.name}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}`, userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{work.taskType}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', maxWidth: '200px', wordWrap: 'break-word', borderRight: `1px solid ${COLORS.borderGray}`, userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{work.weldType}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}`, userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{work.workpiece}</td>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}`, userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>{work.date}</td>
+              <td style={{ textAlign: 'center', padding: '8px', borderRight: `1px solid ${COLORS.borderGray}`, userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>
                 <span style={getStatusStyle(work.status)}>{work.status}</span>
               </td>
-              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}` }}>
+              <td style={{ textAlign: 'center', padding: '8px', color: '#333', borderRight: `1px solid ${COLORS.borderGray}`, userSelect: 'text', WebkitUserSelect: 'text', MozUserSelect: 'text', msUserSelect: 'text' }}>
                 {work.grade}
               </td>
-              <td style={{ textAlign: 'center', padding: '8px' }}>
-                <button
-                  onClick={() => onViewWork(work)}
-                  disabled={!work.weldingTaskId}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: work.weldingTaskId ? COLORS.primary : COLORS.textGray,
-                    cursor: work.weldingTaskId ? 'pointer' : 'not-allowed',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    fontSize: '10px',
-                    fontWeight: '500',
-                    transition: 'all 0.2s ease',
-                    opacity: work.weldingTaskId ? 1 : 0.5
-                  }}
-                  onMouseEnter={(e) => {
-                    if (work.weldingTaskId) {
-                      e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
-                      e.currentTarget.style.transform = 'scale(1.05)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.transform = 'scale(1)';
-                  }}
-                >
-                  Посмотреть
-                </button>
+              <td style={{ textAlign: 'center', padding: '8px', userSelect: 'none', WebkitUserSelect: 'none', MozUserSelect: 'none', msUserSelect: 'none' }}>
+                <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', alignItems: 'center' }}>
+                  <button
+                    onClick={() => onViewWork(work)}
+                    disabled={!work.weldingTaskId}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: work.weldingTaskId ? COLORS.primary : COLORS.textGray,
+                      cursor: work.weldingTaskId ? 'pointer' : 'not-allowed',
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      fontSize: '10px',
+                      fontWeight: '500',
+                      transition: 'all 0.2s ease',
+                      opacity: work.weldingTaskId ? 1 : 0.5,
+                      userSelect: 'none',
+                      WebkitUserSelect: 'none',
+                      MozUserSelect: 'none',
+                      msUserSelect: 'none'
+                    }}
+                    onMouseEnter={(e) => {
+                      if (work.weldingTaskId) {
+                        e.currentTarget.style.backgroundColor = COLORS.backgroundLight;
+                        e.currentTarget.style.transform = 'scale(1.05)';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                      e.currentTarget.style.transform = 'scale(1)';
+                    }}
+                  >
+                    Посмотреть
+                  </button>
+                  <button
+                    onClick={() => handleDelete(work.id)}
+                    style={{
+                      background: deleteConfirm === work.id ? COLORS.danger : 'none',
+                      border: `1px solid ${COLORS.danger}`,
+                      color: deleteConfirm === work.id ? COLORS.white : COLORS.danger,
+                      cursor: 'pointer',
+                      padding: '2px 6px',
+                      borderRadius: '4px',
+                      fontSize: '10px',
+                      fontWeight: '500',
+                      transition: 'all 0.2s ease',
+                      userSelect: 'none',
+                      WebkitUserSelect: 'none',
+                      MozUserSelect: 'none',
+                      msUserSelect: 'none'
+                    }}
+                    onMouseEnter={(e) => {
+                      if (deleteConfirm !== work.id) {
+                        e.currentTarget.style.backgroundColor = '#fce4ec';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (deleteConfirm !== work.id) {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }
+                    }}
+                  >
+                    {deleteConfirm === work.id ? 'Подтвердить' : 'Удалить'}
+                  </button>
+                </div>
               </td>
             </tr>
           ))}
@@ -457,12 +591,12 @@ const AdminTasks: React.FC = () => {
   const [isTestsOpen, setIsTestsOpen] = useState<boolean>(false);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [currentPage, setCurrentPage] = useState<'tasks' | 'createTest' | 'viewTests' | 'docs' | 'pdfDocs' | 'videoDocs'>('tasks');
-  const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
-
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const nextNotificationId = { current: 0 };
   const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
   const [modalStudent, setModalStudent] = useState<Student | null>(null);
   const [isNewStudentMode, setIsNewStudentMode] = useState<boolean>(false);
-  
+
   const [allGroups, setAllGroups] = useState<string[]>(() => {
     const groups = students.map(s => s.groupNumber);
     return Array.from(new Set(groups));
@@ -482,11 +616,26 @@ const AdminTasks: React.FC = () => {
     localStorage.removeItem('test_history');
     navigate('/');
   };
+  const handleInfoClick = (student: Student) => {
+    setModalStudent(student);
+    setIsNewStudentMode(false);
+    setIsModalOpen(true);
+  };
+  const handleDeleteStudent = (studentId: number) => {
+    setStudents(prevStudents => prevStudents.filter(s => s.id !== studentId));
+    if (selectedStudent?.id === studentId) {
+      setSelectedStudent(null);
+      setStudentWorks([]);
+    }
+    showNotification('Обучающийся удален', 'success');
+  };
 
   const showNotification = (message: string, type: 'success' | 'error') => {
-    setNotification({ message, type });
+    const id = nextNotificationId.current;
+    nextNotificationId.current = nextNotificationId.current + 1;
+    setNotifications(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
-      setNotification(null);
+      setNotifications(prev => prev.filter(n => n.id !== id));
     }, 4000);
   };
 
@@ -502,11 +651,6 @@ const AdminTasks: React.FC = () => {
     setIsTestsOpen(false);
   };
 
-  const handleInfoClick = (student: Student) => {
-    setModalStudent(student);
-    setIsNewStudentMode(false);
-    setIsModalOpen(true);
-  };
 
   const handleAddStudent = () => {
     setModalStudent(null);
@@ -522,7 +666,7 @@ const AdminTasks: React.FC = () => {
 
   const sendToServer = (studentData: Student) => {
     console.log('📤 Отправка данных на сервер:', JSON.stringify(studentData, null, 2));
-    
+
     return new Promise((resolve) => {
       setTimeout(() => {
         console.log('✅ Данные успешно отправлены на сервер');
@@ -530,44 +674,44 @@ const AdminTasks: React.FC = () => {
       }, 500);
     });
   };
-  
+
   const handleSaveStudent = async (updatedStudent: Student) => {
     let savedStudent: Student;
-    
+
     if (isNewStudentMode) {
       const newId = Math.max(...students.map(s => s.id), 0) + 1;
       const newStudent = { ...updatedStudent, id: newId };
-      
+
       setStudents(prev => [...prev, newStudent]);
       savedStudent = newStudent;
-      
+
       const updatedGroups = [...students.map(s => s.groupNumber), newStudent.groupNumber];
       setAllGroups(Array.from(new Set(updatedGroups)));
-      
-      console.log('Создан новый студент:', newStudent);
+
+      console.log('Создан новый обучающийся:', newStudent);
     } else {
-      setStudents(prevStudents => 
-        prevStudents.map(student => 
+      setStudents(prevStudents =>
+        prevStudents.map(student =>
           student.id === updatedStudent.id ? updatedStudent : student
         )
       );
-      
+
       if (selectedStudent?.id === updatedStudent.id) {
         setSelectedStudent(updatedStudent);
       }
-      
+
       savedStudent = updatedStudent;
-      console.log('Обновлен студент:', updatedStudent);
+      console.log('Обновлен обучающийся:', updatedStudent);
     }
-    
+
     await sendToServer(savedStudent);
-    
+
     console.log('Объект для отправки на бэкенд:', {
       student: savedStudent,
       timestamp: new Date().toISOString(),
       action: isNewStudentMode ? 'create' : 'update'
     });
-        
+
     handleCloseModal();
   };
 
@@ -594,7 +738,7 @@ const AdminTasks: React.FC = () => {
   };
 
   const handleAssignTask = (data: AssignmentData) => {
-    console.log('Назначено задание для студентов:', data.selectedStudents);
+    console.log('Назначено задание для обучающихся:', data.selectedStudents);
     console.log('Параметры задания:', {
       weldType: data.weldType,
       weldMode: data.weldMode,
@@ -602,7 +746,7 @@ const AdminTasks: React.FC = () => {
       selectedParams: data.selectedParams,
       weldBeyondLimit: data.weldBeyondLimit,
     });
-    
+
     data.selectedStudents.forEach(student => {
       const newWork: Work = {
         id: Date.now() + student.id,
@@ -615,18 +759,31 @@ const AdminTasks: React.FC = () => {
         grade: '-',
         action: 'Ожидает',
       };
-      
+
       if (!worksData[student.id]) {
         worksData[student.id] = [];
       }
       worksData[student.id] = [...worksData[student.id], newWork];
-      
+
       if (selectedStudent?.id === student.id) {
         setStudentWorks(prev => [...prev, newWork]);
       }
     });
-    
-    showNotification(`Задание назначено ${data.selectedStudents.length} студентам`, 'success');
+
+    showNotification(`Задание назначено ${data.selectedStudents.length} обучающимся`, 'success');
+  };
+
+  const handleDeleteWork = (workId: number) => {
+    if (selectedStudent) {
+      const updatedWorks = studentWorks.filter(work => work.id !== workId);
+      setStudentWorks(updatedWorks);
+
+      if (worksData[selectedStudent.id]) {
+        worksData[selectedStudent.id] = worksData[selectedStudent.id].filter(work => work.id !== workId);
+      }
+
+      showNotification('Работа удалена', 'success');
+    }
   };
 
   const handleCloseAssignModal = () => {
@@ -646,7 +803,7 @@ const AdminTasks: React.FC = () => {
   const handleMaterialSelect = (materialType: string) => {
     console.log(`Выбран материал: ${materialType}`);
     setIsMaterialsOpen(false);
-    
+
     if (materialType === 'Теоретические материалы') {
       setCurrentPage('pdfDocs');
     } else if (materialType === 'Видео материалы') {
@@ -697,11 +854,11 @@ const AdminTasks: React.FC = () => {
     console.log('📋 НАЗНАЧЕНИЕ ТЕСТА');
     console.log('Выбранный тест:', data.test);
     console.log('Выбранные группы:', data.groups);
-    console.log('Выбранные студенты:', data.students);
-    
+    console.log('Выбранные обучающиеся:', data.students);
+
     const totalRecipients = data.students.length + data.groups.reduce((acc, g) => acc + 1, 0);
     showNotification(`Тест "${data.test?.title}" назначен ${totalRecipients} получателям`, 'success');
-    
+
     setIsAssignTestModalOpen(false);
   };
 
@@ -715,34 +872,33 @@ const AdminTasks: React.FC = () => {
 
   const handleGradeChange = (workId: number, newGrade: string) => {
     if (selectedStudent) {
-      const updatedWorks = studentWorks.map(work => 
+      const updatedWorks = studentWorks.map(work =>
         work.id === workId ? { ...work, grade: newGrade } : work
       );
       setStudentWorks(updatedWorks);
-      
+
       if (worksData[selectedStudent.id]) {
         worksData[selectedStudent.id] = worksData[selectedStudent.id].map(work =>
           work.id === workId ? { ...work, grade: newGrade } : work
         );
       }
-      
+
       console.log(`Оценка для работы ${workId} изменена на ${newGrade}`);
-      showNotification(`Оценка изменена на ${newGrade}`, 'success');
     }
   };
 
   const handleViewWorkDetails = (work: Work) => {
     setSelectedWorkForModal(work);
     setCurrentGradeForWork(work.grade);
-    
+
     if (!work.weldingTaskId) {
       console.log('Для этой работы нет данных о сварке');
       alert('Данные о параметрах сварки пока не доступны');
       return;
     }
-    
+
     const weldingData = weldingTasksData[work.weldingTaskId];
-    
+
     if (weldingData) {
       setSelectedWeldingData(weldingData);
       setIsWeldingModalOpen(true);
@@ -775,12 +931,12 @@ const AdminTasks: React.FC = () => {
     return <PdfDocs onBack={handleBackFromPdfDocs} isAdmin={true} />;
   }
 
- if (currentPage === 'videoDocs') {
-  return <PlayDocs onBack={handleBackFromVideoDocs} isAdmin={true} />;
-}
+  if (currentPage === 'videoDocs') {
+    return <PlayDocs onBack={handleBackFromVideoDocs} isAdmin={true} />;
+  }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px', position: 'relative' }}>
+    <div style={{ display: 'flex', height: 'calc(100vh - 24px)', width: '100%', fontFamily: 'sans-serif', backgroundColor: '#f5f5f5', padding: '12px', gap: '12px', position: 'relative', overflow: 'hidden' }}>
       <AssignTaskModal
         isOpen={isAssignModalOpen}
         onClose={handleCloseAssignModal}
@@ -797,9 +953,9 @@ const AdminTasks: React.FC = () => {
         tests={testsList}
       />
 
-      <div style={{ width: '450px', minWidth: '450px', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <div style={{ width: '30%', minWidth: '280px', maxWidth: '450px', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '12px 16px 0 16px', display: 'flex', gap: '6px', borderBottom: `1px solid ${COLORS.borderGray}`, paddingBottom: '8px', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: '6px' }}>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
             <button
               onClick={handleAddStudent}
               style={{
@@ -831,7 +987,7 @@ const AdminTasks: React.FC = () => {
             >
               <span style={{ fontSize: '12px' }}>+</span> Добавить
             </button>
-            
+
             <button
               onClick={() => handleButtonClick('assignTask')}
               style={{
@@ -862,7 +1018,7 @@ const AdminTasks: React.FC = () => {
               }}
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style={{ flexShrink: 0 }}>
-                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/>
+                <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z" />
               </svg>
               Назначить
             </button>
@@ -898,18 +1054,18 @@ const AdminTasks: React.FC = () => {
                 }}
               >
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" style={{ flexShrink: 0 }}>
-                  <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2z"/>
-                  <path d="M7 5.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0M7 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0"/>
+                  <path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2z" />
+                  <path d="M7 5.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 1 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0M7 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m-1.496-.854a.5.5 0 0 1 0 .708l-1.5 1.5a.5.5 0 0 1-.708 0l-.5-.5a.5.5 0 0 1 .708-.708l.146.147 1.146-1.147a.5.5 0 0 1 .708 0" />
                 </svg>
                 Тесты
-                <svg 
-                  width="10" 
-                  height="10" 
-                  viewBox="0 0 24 24" 
-                  fill="none" 
-                  stroke="currentColor" 
-                  strokeWidth="2" 
-                  strokeLinecap="round" 
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
                   strokeLinejoin="round"
                   style={{
                     transform: isTestsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -919,87 +1075,24 @@ const AdminTasks: React.FC = () => {
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
               </button>
-              
+
               {isTestsOpen && (
                 <>
                   <div onClick={() => setIsTestsOpen(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999 }} />
                   <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', backgroundColor: COLORS.white, borderRadius: '8px', boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)', border: `1px solid ${COLORS.borderGray}`, minWidth: '150px', zIndex: 1000, overflow: 'hidden', display: 'flex', flexDirection: 'column', gap: '8px', padding: '8px' }}>
-                    <button 
-                      onClick={handleAddTest} 
-                      style={{ 
-                        padding: '6px 12px', 
-                        backgroundColor: COLORS.white, 
-                        color: COLORS.secondary, 
-                        border: `1.5px solid ${COLORS.secondary}`, 
-                        borderRadius: '6px', 
-                        cursor: 'pointer', 
-                        fontSize: '11px', 
-                        fontWeight: '500', 
-                        transition: 'all 0.2s ease', 
-                        fontFamily: 'inherit', 
-                        textAlign: 'center' 
-                      }}
-                      onMouseEnter={(e) => { 
-                        e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
-                        e.currentTarget.style.transform = 'scale(1.02)'; 
-                      }}
-                      onMouseLeave={(e) => { 
-                        e.currentTarget.style.backgroundColor = COLORS.white; 
-                        e.currentTarget.style.transform = 'scale(1)'; 
-                      }}
-                    >
+                    <button onClick={handleAddTest} style={{ padding: '6px 12px', backgroundColor: COLORS.white, color: COLORS.secondary, border: `1.5px solid ${COLORS.secondary}`, borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: '500', transition: 'all 0.2s ease', fontFamily: 'inherit', textAlign: 'center' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondaryLight; e.currentTarget.style.transform = 'scale(1.02)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.white; e.currentTarget.style.transform = 'scale(1)'; }}>
                       Добавить тест
                     </button>
-                    <button 
-                      onClick={handleViewTest} 
-                      style={{ 
-                        padding: '6px 12px', 
-                        backgroundColor: COLORS.white, 
-                        color: COLORS.secondary, 
-                        border: `1.5px solid ${COLORS.secondary}`, 
-                        borderRadius: '6px', 
-                        cursor: 'pointer', 
-                        fontSize: '11px', 
-                        fontWeight: '500', 
-                        transition: 'all 0.2s ease', 
-                        fontFamily: 'inherit', 
-                        textAlign: 'center' 
-                      }}
-                      onMouseEnter={(e) => { 
-                        e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
-                        e.currentTarget.style.transform = 'scale(1.02)'; 
-                      }}
-                      onMouseLeave={(e) => { 
-                        e.currentTarget.style.backgroundColor = COLORS.white; 
-                        e.currentTarget.style.transform = 'scale(1)'; 
-                      }}
-                    >
+                    <button onClick={handleViewTest} style={{ padding: '6px 12px', backgroundColor: COLORS.white, color: COLORS.secondary, border: `1.5px solid ${COLORS.secondary}`, borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: '500', transition: 'all 0.2s ease', fontFamily: 'inherit', textAlign: 'center' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondaryLight; e.currentTarget.style.transform = 'scale(1.02)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.white; e.currentTarget.style.transform = 'scale(1)'; }}>
                       Посмотреть тест
                     </button>
-                    <button 
-                      onClick={handleAssignTest} 
-                      style={{ 
-                        padding: '6px 12px', 
-                        backgroundColor: COLORS.white, 
-                        color: COLORS.secondary, 
-                        border: `1.5px solid ${COLORS.secondary}`, 
-                        borderRadius: '6px', 
-                        cursor: 'pointer', 
-                        fontSize: '11px', 
-                        fontWeight: '500', 
-                        transition: 'all 0.2s ease', 
-                        fontFamily: 'inherit', 
-                        textAlign: 'center' 
-                      }}
-                      onMouseEnter={(e) => { 
-                        e.currentTarget.style.backgroundColor = COLORS.secondaryLight; 
-                        e.currentTarget.style.transform = 'scale(1.02)'; 
-                      }}
-                      onMouseLeave={(e) => { 
-                        e.currentTarget.style.backgroundColor = COLORS.white; 
-                        e.currentTarget.style.transform = 'scale(1)'; 
-                      }}
-                    >
+                    <button onClick={handleAssignTest} style={{ padding: '6px 12px', backgroundColor: COLORS.white, color: COLORS.secondary, border: `1.5px solid ${COLORS.secondary}`, borderRadius: '6px', cursor: 'pointer', fontSize: '11px', fontWeight: '500', transition: 'all 0.2s ease', fontFamily: 'inherit', textAlign: 'center' }}
+                      onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = COLORS.secondaryLight; e.currentTarget.style.transform = 'scale(1.02)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = COLORS.white; e.currentTarget.style.transform = 'scale(1)'; }}>
                       Назначить тест
                     </button>
                   </div>
@@ -1007,7 +1100,7 @@ const AdminTasks: React.FC = () => {
               )}
             </div>
           </div>
-          
+
           <button
             onClick={handleLogout}
             style={{
@@ -1032,80 +1125,41 @@ const AdminTasks: React.FC = () => {
             }}
             title="Выйти"
           >
-            <svg 
-              xmlns="http://www.w3.org/2000/svg" 
-              width="18" 
-              height="18" 
-              fill="currentColor" 
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="18"
+              height="18"
+              fill="currentColor"
               viewBox="0 0 16 16"
             >
-              <path fillRule="evenodd" d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z"/>
-              <path fillRule="evenodd" d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708z"/>
+              <path fillRule="evenodd" d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z" />
+              <path fillRule="evenodd" d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708z" />
             </svg>
           </button>
         </div>
 
         <div style={{ padding: '12px 16px 0 16px', flexShrink: 0 }}>
-          <h2 style={{ fontSize: '14px', fontWeight: '600', color: COLORS.textGray, margin: 0 }}>Студенты ({students.length})</h2>
+          <h2 style={{ fontSize: '14px', fontWeight: '600', color: COLORS.textGray, margin: 0 }}>Обучающиеся ({students.length})</h2>
         </div>
-        
+
         <div style={{ flex: 1, overflow: 'auto', padding: '8px' }}>
-          <StudentsTable 
-            students={students} 
-            selectedStudent={selectedStudent} 
+          <StudentsTable
+            students={students}
+            selectedStudent={selectedStudent}
             onStudentClick={handleStudentClick}
             onInfoClick={handleInfoClick}
+            onDeleteStudent={handleDeleteStudent}
           />
         </div>
       </div>
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', overflow: 'hidden' }}>
-        <div style={{ padding: '12px 16px', borderBottom: `1px solid ${COLORS.borderGray}`, backgroundColor: COLORS.white, flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: COLORS.white, borderRadius: '12px', boxShadow: '0 1px 4px rgba(0, 0, 0, 0.1)', overflow: 'hidden', minWidth: 0 }}>
+        <div style={{ padding: '12px 16px', borderBottom: `1px solid ${COLORS.borderGray}`, backgroundColor: COLORS.white, flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <h2 style={{ fontSize: '14px', fontWeight: '600', color: COLORS.textGray, margin: 0 }}>
-            {selectedStudent ? `Работы: ${selectedStudent.name}` : 'Работы студента'}
+            {selectedStudent ? `Работы: ${selectedStudent.name}` : 'Работы обучающегося'}
           </h2>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '16px', justifyContent: 'center' }}>
-            <button
-              onClick={handleRefreshHistory}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                background: 'none',
-                border: 'none',
-                color: COLORS.secondary,
-                cursor: 'pointer',
-                padding: '4px 8px',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: '500',
-                transition: 'all 0.2s ease',
-                fontFamily: 'inherit'
-              }}
-              onMouseEnter={(e) => {
-                if (!isRefreshing) {
-                  e.currentTarget.style.backgroundColor = COLORS.secondaryLight;
-                }
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-              }}
-            >
-              <svg 
-                xmlns="http://www.w3.org/2000/svg" 
-                width="14" 
-                height="14" 
-                fill="currentColor" 
-                viewBox="0 0 16 16"
-                style={{ animation: isRefreshing ? 'spin 1s linear infinite' : 'none' }}
-              >
-                <path fillRule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2z"/>
-                <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466"/>
-              </svg>
-              <span>Обновить список истории</span>
-            </button>
-            
             <div style={{ position: 'relative' }}>
               <div
                 onClick={handleMaterialsToggle}
@@ -1125,14 +1179,14 @@ const AdminTasks: React.FC = () => {
                 onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
               >
                 <span>Учебные материалы</span>
-                <svg 
-                  width="14" 
-                  height="14" 
-                  viewBox="0 0 24 24" 
-                  fill="none" 
-                  stroke="currentColor" 
-                  strokeWidth="2" 
-                  strokeLinecap="round" 
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
                   strokeLinejoin="round"
                   style={{
                     transform: isMaterialsOpen ? 'rotate(180deg)' : 'rotate(0deg)',
@@ -1142,7 +1196,7 @@ const AdminTasks: React.FC = () => {
                   <polyline points="6 9 12 15 18 9"></polyline>
                 </svg>
               </div>
-              
+
               {isMaterialsOpen && (
                 <>
                   <div onClick={() => setIsMaterialsOpen(false)} style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999 }} />
@@ -1172,7 +1226,11 @@ const AdminTasks: React.FC = () => {
         <div style={{ flex: 1, overflow: 'auto', padding: '12px' }}>
           {selectedStudent ? (
             studentWorks.length > 0 ? (
-              <WorksTable works={studentWorks} onViewWork={handleViewWorkDetails} />
+              <WorksTable
+                works={studentWorks}
+                onViewWork={handleViewWorkDetails}
+                onDeleteWork={handleDeleteWork}
+              />
             ) : (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: COLORS.textGray, fontSize: '12px' }}>
                 <p>Нет работ</p>
@@ -1180,15 +1238,15 @@ const AdminTasks: React.FC = () => {
             )
           ) : (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%', color: COLORS.textGray, fontSize: '12px' }}>
-              <p>Выберите студента</p>
+              <p>Выберите обучающегося</p>
             </div>
           )}
         </div>
       </div>
 
-      <StudentModal 
-        student={modalStudent} 
-        isOpen={isModalOpen} 
+      <StudentModal
+        student={modalStudent}
+        isOpen={isModalOpen}
         onClose={handleCloseModal}
         onSave={handleSaveStudent}
         existingGroups={allGroups}
@@ -1218,30 +1276,7 @@ const AdminTasks: React.FC = () => {
         }}
       />
 
-      {notification && (
-        <div
-          style={{
-            position: 'fixed',
-            top: '20px',
-            right: '20px',
-            zIndex: 10000,
-            padding: '16px 24px',
-            borderRadius: '8px',
-            backgroundColor: '#fff',
-            border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`,
-            boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
-            fontSize: '16px',
-            fontWeight: 500,
-            color: '#333',
-            maxWidth: '300px',
-            lineHeight: '1.4',
-            fontFamily: 'sans-serif',
-            animation: 'slideIn 0.3s ease',
-          }}
-        >
-          {notification.message}
-        </div>
-      )}
+      <NotificationStack notifications={notifications} topOffset={70} />
 
       <style>{`
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -1254,6 +1289,24 @@ const AdminTasks: React.FC = () => {
             transform: translateX(0);
             opacity: 1;
           }
+        }
+        @keyframes slideOut {
+          from {
+            transform: translateX(0);
+            opacity: 1;
+          }
+          to {
+            transform: translateX(100%);
+            opacity: 0;
+          }
+        }
+        body {
+          overflow: hidden;
+          margin: 0;
+          padding: 0;
+        }
+        * {
+          box-sizing: border-box;
         }
       `}</style>
     </div>

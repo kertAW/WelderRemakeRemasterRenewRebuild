@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { showGlobalNotification } from '../../App';
 
+
 export interface PDFDocument {
   id: number;
   title: string;
@@ -151,7 +152,12 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
         justifyContent: 'center', 
         alignItems: 'center', 
         height: '100vh',
-        fontFamily: 'sans-serif'
+        width: '100%',
+        fontFamily: 'sans-serif',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        backgroundColor: '#f5f5f5'
       }}>
         <p>Загрузка PDF документов...</p>
       </div>
@@ -164,7 +170,13 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
       height: '100vh', 
       width: '100%',
       fontFamily: 'sans-serif',
-      backgroundColor: '#f5f5f5'
+      backgroundColor: '#f5f5f5',
+      position: 'fixed',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      overflow: 'hidden'
     }}>
       <div style={{
         width: '300px',
@@ -173,6 +185,7 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
         borderRight: `1px solid ${COLORS.borderGray}`,
         display: 'flex',
         flexDirection: 'column',
+        height: '100%',
         overflow: 'hidden'
       }}>
         <div style={{
@@ -183,10 +196,7 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
           alignItems: 'center',
           flexShrink: 0
         }}>
-          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
-            PDF Документы ({documents.length})
-          </h2>
-          <button
+           <button
             onClick={handleBack}
             style={{
               background: 'none',
@@ -207,6 +217,10 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
           >
             ←
           </button>
+          <h2 style={{ fontSize: '18px', fontWeight: '600', color: COLORS.primary, margin: 0 }}>
+            PDF Документы ({documents.length})
+          </h2>
+         
         </div>
         
         <div style={{
@@ -255,6 +269,7 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
         display: 'flex',
         flexDirection: 'column',
         backgroundColor: COLORS.white,
+        height: '100%',
         overflow: 'hidden'
       }}>
         <div style={{
@@ -310,7 +325,8 @@ const DocsPdf: React.FC<DocsPdfProps> = ({ onBack, isAdmin = false }) => {
           justifyContent: 'center',
           overflow: 'auto',
           padding: '20px',
-          backgroundColor: '#f0f0f0'
+          backgroundColor: '#f0f0f0',
+          minHeight: 0
         }}>
           {selectedDocument ? (
             <div style={{
