@@ -24,7 +24,7 @@ interface Question {
   text: string;
   type: 'single' | 'multiple' | 'text';
   options?: string[];
-  correctAnswer?: string | string[];
+  correctAnswer?: string | string[] | number[];
   points: number;
 }
 
@@ -54,24 +54,6 @@ const saveTestToStorage = (test: Test) => {
   }
 };
 
-const normalizeQuestion = (rawQuestion: any): Question => {
-  const normalized = { ...rawQuestion };
-  if (normalized.correctAnswers !== undefined && Array.isArray(normalized.correctAnswers)) {
-    const options = normalized.options || [];
-    const correctAnswerStrings = normalized.correctAnswers.map((index: number) => options[index]).filter((text: string) => text !== undefined);
-    normalized.correctAnswer = correctAnswerStrings.length === 1 ? correctAnswerStrings[0] : correctAnswerStrings;
-    delete normalized.correctAnswers;
-  }
-  if (!normalized.type) {
-    const correctAnswer = normalized.correctAnswer;
-    if (Array.isArray(correctAnswer) && correctAnswer.length > 1) normalized.type = 'multiple';
-    else if (normalized.options && normalized.options.length > 0) normalized.type = 'single';
-    else normalized.type = 'text';
-  }
-  if (normalized.points === undefined) normalized.points = 1;
-  return normalized as Question;
-};
-
 const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
   const [testTitle, setTestTitle] = useState<string>('');
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -96,11 +78,55 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
     setTimeout(() => setNotification(null), 4000);
   };
 
+  const normalizeQuestion = (rawQuestion: any): Question => {
+    const normalized = { ...rawQuestion };
+    
+    if (normalized.type === 'text') {
+      if (Array.isArray(normalized.correctAnswer)) {
+        normalized.correctAnswer = normalized.correctAnswer[0] || '';
+      }
+      if (typeof normalized.correctAnswer !== 'string') {
+        normalized.correctAnswer = String(normalized.correctAnswer || '');
+      }
+    } else if (normalized.options && normalized.options.length > 0) {
+      if (typeof normalized.correctAnswer === 'string') {
+        const idx = normalized.options.indexOf(normalized.correctAnswer);
+        if (idx !== -1) {
+          normalized.correctAnswer = [idx];
+        } else {
+          normalized.correctAnswer = [0];
+        }
+      } else if (!Array.isArray(normalized.correctAnswer)) {
+        normalized.correctAnswer = [Number(normalized.correctAnswer) || 0];
+      } else if (normalized.correctAnswer.length > 0 && typeof normalized.correctAnswer[0] === 'string') {
+        normalized.correctAnswer = normalized.correctAnswer
+          .map((ans: string) => normalized.options!.indexOf(ans))
+          .filter((idx: number) => idx !== -1);
+      }
+    }
+    
+    if (!normalized.type) {
+      if (normalized.options && normalized.options.length > 0) {
+        const ca = normalized.correctAnswer;
+        normalized.type = Array.isArray(ca) && ca.length > 1 ? 'multiple' : 'single';
+      } else {
+        normalized.type = 'text';
+      }
+    }
+    
+    if (normalized.points === undefined) normalized.points = 1;
+    
+    return normalized as Question;
+  };
+
   const isAnswerCorrect = (question: Question, option: string): boolean => {
     const normalized = normalizeQuestion(question);
     const correctAnswer = normalized.correctAnswer;
     if (!correctAnswer) return false;
-    if (Array.isArray(correctAnswer)) return correctAnswer.includes(option);
+    if (Array.isArray(correctAnswer)) {
+      const options = normalized.options || [];
+      return correctAnswer.some(idx => options[idx] === option);
+    }
     return correctAnswer === option;
   };
 
@@ -130,8 +156,14 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
   const handleSaveTest = () => {
     if (!testTitle.trim()) { showNotification('Введите название теста', 'error'); return; }
     if (questions.length === 0) { showNotification('Добавьте хотя бы один вопрос', 'error'); return; }
-    const newTest: Test = { id: Date.now().toString(), title: testTitle, questions: questions.map(q => normalizeQuestion(q)), createdAt: new Date() };
+    const newTest: Test = {
+      id: Date.now().toString(),
+      title: testTitle,
+      questions: questions.map(q => normalizeQuestion(q)),
+      createdAt: new Date()
+    };
     saveTestToStorage(newTest);
+    localStorage.setItem('just_saved_test', JSON.stringify(newTest));
     showNotification(`Тест "${testTitle}" успешно создан! Вопросов: ${questions.length}`, 'success');
     setTestTitle('');
     setQuestions([]);
@@ -161,10 +193,11 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       if (!prev.options || prev.options.length <= 1) return prev;
       const removedOption = prev.options[index];
       const newOptions = prev.options.filter((_, i) => i !== index);
-      let newCorrectAnswer = prev.correctAnswer;
+      let newCorrectAnswer: any = prev.correctAnswer;
       if (newCorrectAnswer) {
         if (Array.isArray(newCorrectAnswer)) {
           newCorrectAnswer = newCorrectAnswer.filter(o => o !== removedOption);
+          if (newCorrectAnswer.length === 0) newCorrectAnswer = undefined;
         } else if (newCorrectAnswer === removedOption) {
           newCorrectAnswer = undefined;
         }
@@ -179,10 +212,10 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       const oldOption = prev.options[optionIndex];
       const newOptions = [...prev.options];
       newOptions[optionIndex] = value;
-      let newCorrectAnswer = prev.correctAnswer;
+      let newCorrectAnswer: any = prev.correctAnswer;
       if (newCorrectAnswer) {
         if (Array.isArray(newCorrectAnswer)) {
-          newCorrectAnswer = newCorrectAnswer.map(opt => opt === oldOption ? value : opt);
+          newCorrectAnswer = newCorrectAnswer.map((opt: string) => opt === oldOption ? value : opt);
         } else if (newCorrectAnswer === oldOption) {
           newCorrectAnswer = value;
         }
@@ -200,10 +233,10 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
         return { ...prev, correctAnswer: prev.correctAnswer === option ? undefined : option };
       } else {
         let currentCorrect = prev.correctAnswer;
-        let newCorrectAnswer;
+        let newCorrectAnswer: string[];
         if (Array.isArray(currentCorrect)) {
           newCorrectAnswer = currentCorrect.includes(option) ? currentCorrect.filter(o => o !== option) : [...currentCorrect, option];
-          if (newCorrectAnswer.length === 0) newCorrectAnswer = undefined;
+          if (newCorrectAnswer.length === 0) newCorrectAnswer = undefined as any;
         } else {
           newCorrectAnswer = [option];
         }
@@ -221,12 +254,27 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
     } else {
       const filledOptions = (newQuestion.options || []).filter(o => o.trim());
       if (filledOptions.length < 2) { showNotification('Добавьте минимум 2 варианта ответа', 'error'); return; }
-      if (!newQuestion.correctAnswer || (Array.isArray(newQuestion.correctAnswer) && newQuestion.correctAnswer.length === 0)) {
-        showNotification('Отметьте правильный ответ', 'error'); return;
+      if (newQuestion.type === 'single' && (!newQuestion.correctAnswer || typeof newQuestion.correctAnswer !== 'string')) {
+        showNotification('Выберите правильный ответ', 'error'); return;
+      }
+      if (newQuestion.type === 'multiple' && (!newQuestion.correctAnswer || !Array.isArray(newQuestion.correctAnswer) || newQuestion.correctAnswer.length === 0)) {
+        showNotification('Выберите хотя бы один правильный ответ', 'error'); return;
       }
     }
-    const questionToSave = normalizeQuestion(newQuestion);
-    setAvailableQuestions(prev => [...prev, questionToSave]);
+    
+    let questionToSave: any = { ...newQuestion };
+    
+    if (newQuestion.type === 'single' && newQuestion.options && typeof newQuestion.correctAnswer === 'string') {
+      const idx = newQuestion.options.indexOf(newQuestion.correctAnswer);
+      questionToSave.correctAnswer = idx !== -1 ? [idx] : [0];
+    } else if (newQuestion.type === 'multiple' && newQuestion.options && Array.isArray(newQuestion.correctAnswer)) {
+      questionToSave.correctAnswer = newQuestion.correctAnswer
+        .map((ans: string) => newQuestion.options!.indexOf(ans))
+        .filter((idx: number) => idx !== -1);
+    }
+    
+    const questionToStore = normalizeQuestion(questionToSave);
+    setAvailableQuestions(prev => [...prev, questionToStore]);
     setIsAddingQuestion(false);
     showNotification('Вопрос добавлен в библиотеку', 'success');
   };
@@ -250,7 +298,21 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       const filledOptions = (editingQuestion.options || []).filter(o => o.trim());
       if (filledOptions.length < 2) { showNotification('Добавьте минимум 2 варианта ответа', 'error'); return; }
     }
-    const normalized = normalizeQuestion(editingQuestion);
+    
+    let questionToSave: any = { ...editingQuestion };
+    
+    if (editingQuestion.type === 'single' && editingQuestion.options && typeof editingQuestion.correctAnswer === 'string') {
+      const idx = editingQuestion.options.indexOf(editingQuestion.correctAnswer);
+      questionToSave.correctAnswer = idx !== -1 ? [idx] : [0];
+    } else if (editingQuestion.type === 'multiple' && editingQuestion.options && Array.isArray(editingQuestion.correctAnswer)) {
+      if (editingQuestion.correctAnswer.length > 0 && typeof editingQuestion.correctAnswer[0] === 'string') {
+        questionToSave.correctAnswer = editingQuestion.correctAnswer
+          .map((ans: string) => editingQuestion.options!.indexOf(ans))
+          .filter((idx: number) => idx !== -1);
+      }
+    }
+    
+    const normalized = normalizeQuestion(questionToSave);
     setAvailableQuestions(prev => prev.map(q => q.id === editingQuestionId ? normalized : q));
     setQuestions(prev => prev.map(q => q.id === editingQuestionId ? normalized : q));
     stopEditing();
@@ -266,10 +328,11 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
     if (!editingQuestion || !editingQuestion.options || editingQuestion.options.length <= 1) return;
     const removedOption = editingQuestion.options[index];
     const newOptions = editingQuestion.options.filter((_, i) => i !== index);
-    let newCorrectAnswer = editingQuestion.correctAnswer;
+    let newCorrectAnswer: any = editingQuestion.correctAnswer;
     if (newCorrectAnswer) {
       if (Array.isArray(newCorrectAnswer)) {
-        newCorrectAnswer = newCorrectAnswer.filter(o => o !== removedOption);
+        newCorrectAnswer = newCorrectAnswer.filter((o: string) => o !== removedOption);
+        if (newCorrectAnswer.length === 0) newCorrectAnswer = undefined;
       } else if (newCorrectAnswer === removedOption) {
         newCorrectAnswer = undefined;
       }
@@ -282,10 +345,10 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
     const oldOption = editingQuestion.options[index];
     const newOptions = [...editingQuestion.options];
     newOptions[index] = value;
-    let newCorrectAnswer = editingQuestion.correctAnswer;
+    let newCorrectAnswer: any = editingQuestion.correctAnswer;
     if (newCorrectAnswer) {
       if (Array.isArray(newCorrectAnswer)) {
-        newCorrectAnswer = newCorrectAnswer.map(opt => opt === oldOption ? value : opt);
+        newCorrectAnswer = newCorrectAnswer.map((opt: string) => opt === oldOption ? value : opt);
       } else if (newCorrectAnswer === oldOption) {
         newCorrectAnswer = value;
       }
@@ -301,10 +364,10 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       setEditingQuestion({ ...editingQuestion, correctAnswer: editingQuestion.correctAnswer === option ? undefined : option });
     } else {
       let currentCorrect = editingQuestion.correctAnswer;
-      let newCorrectAnswer;
+      let newCorrectAnswer: string[];
       if (Array.isArray(currentCorrect)) {
-        newCorrectAnswer = currentCorrect.includes(option) ? currentCorrect.filter(o => o !== option) : [...currentCorrect, option];
-        if (newCorrectAnswer.length === 0) newCorrectAnswer = undefined;
+        newCorrectAnswer = currentCorrect.includes(option) ? currentCorrect.filter((o: string) => o !== option) : [...currentCorrect, option];
+        if (newCorrectAnswer.length === 0) newCorrectAnswer = undefined as any;
       } else {
         newCorrectAnswer = [option];
       }
@@ -312,8 +375,7 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
     }
   };
 
-  const normalizedAvailableQuestions = availableQuestions.map(normalizeQuestion);
-  const filteredQuestions = normalizedAvailableQuestions.filter(q => q.text.toLowerCase().includes(searchQuery.toLowerCase()));
+  const filteredQuestions = availableQuestions.filter(q => q.text.toLowerCase().includes(searchQuery.toLowerCase()));
   const availableNotSelected = filteredQuestions.filter(q => !selectedQuestionIds.has(q.id));
 
   return (
@@ -335,7 +397,7 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
         </div>
 
         <div style={{ flex: 1, overflow: 'auto', padding: '20px', display: 'flex', flexDirection: 'column' }}>
-          {normalizedAvailableQuestions.length === 0 && !isAddingQuestion ? (
+          {availableQuestions.length === 0 && !isAddingQuestion ? (
             <div style={{ textAlign: 'center', padding: '40px', color: COLORS.textGray }}>Нет доступных вопросов<br /><span style={{ fontSize: '12px' }}>Нажмите "Добавить вопрос" чтобы создать</span></div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minHeight: 0 }}>
@@ -421,7 +483,7 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
                 );
               })}
 
-              {availableNotSelected.length === 0 && !isAddingQuestion && normalizedAvailableQuestions.length > 0 && (
+              {availableNotSelected.length === 0 && !isAddingQuestion && availableQuestions.length > 0 && (
                 <div style={{ textAlign: 'center', padding: '40px', color: COLORS.textGray }}>{searchQuery ? 'Вопросы не найдены' : 'Все вопросы добавлены в тест'}</div>
               )}
 
@@ -483,9 +545,9 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
           )}
         </div>
         
-        {normalizedAvailableQuestions.length > 0 && (
+        {availableQuestions.length > 0 && (
           <div style={{ padding: '12px 16px', borderTop: `1px solid ${COLORS.borderGray}`, backgroundColor: '#fafafa', fontSize: '12px', color: COLORS.textGray, textAlign: 'center', flexShrink: 0 }}>
-            Всего в библиотеке: {normalizedAvailableQuestions.length} вопросов
+            Всего в библиотеке: {availableQuestions.length} вопросов
           </div>
         )}
       </div>
@@ -529,14 +591,16 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
                     {normalizedQuestion.type === 'text' && normalizedQuestion.correctAnswer ? (
                       <div>
                         <div style={{ fontSize: '12px', fontWeight: '500', color: '#333', marginBottom: '4px' }}>Правильный ответ:</div>
-                        <div style={{ padding: '8px 12px', borderRadius: '6px', border: `1px solid ${COLORS.correct}`, backgroundColor: COLORS.correctBg, fontSize: '13px', fontFamily: 'inherit', color: COLORS.correct }}>{normalizedQuestion.correctAnswer as string}</div>
+                        <div style={{ padding: '8px 12px', borderRadius: '6px', border: `1px solid ${COLORS.correct}`, backgroundColor: COLORS.correctBg, fontSize: '13px', fontFamily: 'inherit', color: COLORS.correct }}>
+                          {typeof normalizedQuestion.correctAnswer === 'string' ? normalizedQuestion.correctAnswer : Array.isArray(normalizedQuestion.correctAnswer) ? normalizedQuestion.correctAnswer.join(', ') : ''}
+                        </div>
                       </div>
                     ) : normalizedQuestion.options && normalizedQuestion.options.length > 0 && (
                       <>
                         <div style={{ fontSize: '12px', fontWeight: '500', color: '#333', marginBottom: '4px' }}>Варианты ответов:</div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                           {normalizedQuestion.options.map((option, optIndex) => {
-                            const isCorrect = isAnswerCorrect(normalizedQuestion, option);
+                            const isCorrect = Array.isArray(normalizedQuestion.correctAnswer) && normalizedQuestion.correctAnswer.includes(optIndex);
                             return (
                               <div key={optIndex} style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                                 {normalizedQuestion.type === 'single' ? (
@@ -560,7 +624,7 @@ const CreateTestPage: React.FC<CreateTestPageProps> = ({ onBack }) => {
       </div>
 
       {notification && (
-        <div style={{ position: 'fixed', top: '20px', right: '20px', zIndex: 10000, padding: '16px 24px', borderRadius: '8px', backgroundColor: '#fff', border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', fontSize: '16px', fontWeight: '500', color: '#333', maxWidth: '300px', fontFamily: 'sans-serif' }}>
+        <div style={{ position: 'fixed', top: '20px', right: '20px', zIndex: 10000, padding: '16px 24px', borderRadius: '8px', backgroundColor: '#fff', border: `2px solid ${notification.type === 'success' ? COLORS.success : COLORS.danger}`, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', fontSize: '16px', fontWeight: 500, color: '#333', maxWidth: '300px', fontFamily: 'sans-serif' }}>
           {notification.message}
         </div>
       )}
